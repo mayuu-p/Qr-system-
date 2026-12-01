@@ -1,0 +1,110 @@
+import { neon } from "@neondatabase/serverless";
+
+const RESTAURANT_ID = "11111111-1111-4111-8111-111111111111";
+const ALLOWED_ORIGINS = new Set([
+  "https://mayuu-p.github.io"
+]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function reply(res, status, body, origin) {
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Cache-Control", "no-store");
+  return res.status(status).json(body);
+}
+
+export default async function handler(req, res) {
+  const origin = req.headers.origin || "";
+  if (req.method === "OPTIONS") {
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return res.status(403).end();
+    res.setHeader("Access-Control-Allow-Origin", origin || "https://mayuu-p.github.io");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Max-Age", "600");
+    return res.status(204).end();
+  }
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return res.status(403).json({ ok: false, error: "Origin not allowed" });
+  if (!process.env.DATABASE_URL) return reply(res, 503, { ok: false, error: "Database is not configured" }, origin);
+
+  try {
+    const sql = neon(process.env.DATABASE_URL);
+    if (req.method === "GET") {
+      const action = String(req.query.action || "");
+      if (action === "menu") {
+        const tableId = String(req.query.table_id || "");
+        if (!UUID.test(tableId)) return reply(res, 400, { ok: false, error: "Invalid table" }, origin);
+        const tables = await sql`
+          SELECT t.id AS table_id, t.table_number, t.restaurant_id,
+                 r.name AS restaurant_name, r.is_active AS restaurant_active,
+                 t.is_active AS table_active
+          FROM restaurant_tables t
+          JOIN restaurants r ON r.id = t.restaurant_id
+          WHERE t.id = ${tableId}::uuid AND t.restaurant_id = ${RESTAURANT_ID}::uuid
+          LIMIT 1
+        `;
+        if (!tables.length || !tables[0].table_active || !tables[0].restaurant_active) {
+          return reply(res, 404, { ok: false, error: "Table is unavailable" }, origin);
+        }
+        const items = await sql`
+          SELECT id, name, price, category, image_path
+          FROM menu_items
+          WHERE restaurant_id = ${RESTAURANT_ID}::uuid AND is_available = true
+          ORDER BY category, name
+        `;
+        return reply(res, 200, { ok: true, table: tables[0], items }, origin);
+      }
+      if (action === "order") {
+        const orderId = String(req.query.order_id || "");
+        const tableId = String(req.query.table_id || "");
+        if (!UUID.test(orderId) || !UUID.test(tableId)) return reply(res, 400, { ok: false, error: "Invalid order reference" }, origin);
+        const orders = await sql`
+          SELECT id, table_id, customer_name, status, total, created_at, order_code,
+                 accepted_at, edit_count, payment_method, payment_status,
+                 accepted_by_name, accepted_by_title
+          FROM orders
+          WHERE id = ${orderId}::uuid AND table_id = ${tableId}::uuid
+            AND restaurant_id = ${RESTAURANT_ID}::uuid
+          LIMIT 1
+        `;
+        if (!orders.length) return reply(res, 404, { ok: false, error: "Order not found" }, origin);
+        const items = await sql`
+          SELECT item_name, quantity, unit_price
+          FROM order_items WHERE order_id = ${orderId}::uuid ORDER BY id
+        `;
+        return reply(res, 200, { ok: true, order: orders[0], items }, origin);
+      }
+      return reply(res, 400, { ok: false, error: "Unknown action" }, origin);
+    }
+
+    if (req.method === "POST") {
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      if (body.action !== "create_order") return reply(res, 400, { ok: false, error: "Unknown action" }, origin);
+      const tableId = String(body.table_id || "");
+      const customerName = String(body.customer_name || "").trim();
+      const customerPhone = String(body.customer_phone || "").trim();
+      const items = body.items;
+      if (!UUID.test(tableId)) return reply(res, 400, { ok: false, error: "Invalid table" }, origin);
+      if (!customerName || customerName.length > 100) return reply(res, 400, { ok: false, error: "Enter customer name (maximum 100 characters)" }, origin);
+      if (customerPhone.length > 30) return reply(res, 400, { ok: false, error: "Invalid phone number" }, origin);
+      if (!Array.isArray(items) || items.length < 1 || items.length > 50) return reply(res, 400, { ok: false, error: "Invalid order items" }, origin);
+      const orderRows = await sql`
+        SELECT public.api_create_order(
+          ${RESTAURANT_ID}::uuid,
+          ${tableId}::uuid,
+          ${customerName},
+          ${customerPhone},
+          ${JSON.stringify(items)}::jsonb
+        ) AS order_id
+      `;
+      return reply(res, 201, { ok: true, order_id: orderRows[0].order_id }, origin);
+    }
+    return reply(res, 405, { ok: false, error: "Method not allowed" }, origin);
+  } catch (error) {
+    console.error("QR Neon API error", error);
+    return reply(res, 500, { ok: false, error: error instanceof Error ? error.message : "Unexpected server error" }, origin);
+  }
+}
