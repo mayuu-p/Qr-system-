@@ -82,8 +82,33 @@ export default async function handler(req, res) {
 
     if (req.method === "POST") {
       const body = req.body && typeof req.body === "object" ? req.body : {};
-      if (body.action !== "create_order") return reply(res, 400, { ok: false, error: "Unknown action" }, origin);
+      const action = String(body.action || "");
+      const orderId = String(body.order_id || "");
       const tableId = String(body.table_id || "");
+      if (action === "request_edit" || action === "pause_edit" || action === "resume_edit") {
+        if (!UUID.test(orderId) || !UUID.test(tableId)) return reply(res, 400, { ok: false, error: "Invalid order reference" }, origin);
+        const fn = action === "request_edit" ? "request_table_order_edit" : action === "pause_edit" ? "pause_table_order_edit" : "resume_table_order_edit";
+        if (action === "request_edit") {
+          const rows = await sql`SELECT public.request_table_order_edit(${orderId}::uuid, ${tableId}::uuid) AS result`;
+          return reply(res, 200, { ok: true, result: rows[0].result }, origin);
+        }
+        if (action === "pause_edit") {
+          const paused = await sql`SELECT public.pause_table_order_edit(${orderId}::uuid, ${tableId}::uuid) AS result`;
+          return reply(res, 200, { ok: true, result: paused[0].result }, origin);
+        }
+        if (action === "resume_edit") {
+          const resumed = await sql`SELECT public.resume_table_order_edit(${orderId}::uuid, ${tableId}::uuid) AS result`;
+          return reply(res, 200, { ok: true, result: resumed[0].result }, origin);
+        }
+      }
+      if (action === "apply_edit") {
+        if (!UUID.test(orderId) || !UUID.test(tableId) || !Array.isArray(body.changes) || body.changes.length < 1 || body.changes.length > 50) {
+          return reply(res, 400, { ok: false, error: "Invalid order edit" }, origin);
+        }
+        const edited = await sql`SELECT public.apply_table_order_edit(${orderId}::uuid, ${tableId}::uuid, ${JSON.stringify(body.changes)}::jsonb) AS result`;
+        return reply(res, 200, { ok: true, result: edited[0].result }, origin);
+      }
+      if (action !== "create_order") return reply(res, 400, { ok: false, error: "Unknown action" }, origin);
       const customerName = String(body.customer_name || "").trim();
       const customerPhone = String(body.customer_phone || "").trim();
       const items = body.items;
