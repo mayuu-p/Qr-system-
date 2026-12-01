@@ -1,0 +1,55 @@
+import { neon } from "@neondatabase/serverless";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+const DATABASE_URL=process.env.DATABASE_URL||"";
+const JWKS_URL=process.env.NEON_AUTH_JWKS_URL||"";
+const RESTAURANT_ID="11111111-1111-4111-8111-111111111111";
+let sqlClient,jwks;
+const sql=()=>sqlClient||(sqlClient=neon(DATABASE_URL));
+const keys=()=>jwks||(jwks=createRemoteJWKSet(new URL(JWKS_URL)));
+function json(res,status,data,origin){res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","no-store");if(origin==="https://mayuu-p.github.io"){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");}return res.status(status).json(data);}
+async function getUser(req){
+ const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!token)return null;
+ try{const {payload}=await jwtVerify(token,keys(),{algorithms:["EdDSA"]});const id=String(payload.sub||"");if(!/^[0-9a-f-]{36}$/i.test(id))return null;const rows=await sql().query('SELECT id::text,email FROM neon_auth."user" WHERE id=$1::uuid LIMIT 1',[id]);return rows[0]||null;}catch{return null;}
+}
+export default async function handler(req,res){
+ const origin=String(req.headers.origin||"");
+ if(origin&&origin!=="https://mayuu-p.github.io")return json(res,403,{error:"Origin not allowed."},origin);
+ if(req.method==="OPTIONS"){res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");res.setHeader("Access-Control-Allow-Headers","Authorization, Content-Type");return res.status(204).end();}
+ if(req.method!=="POST")return json(res,405,{error:"Method not allowed."},origin);
+ if(!DATABASE_URL||!JWKS_URL)return json(res,503,{error:"Neon is not configured."},origin);
+ try{
+  const user=await getUser(req);if(!user)return json(res,401,{error:"Sign in again."},origin);
+  const owners=await sql().query("SELECT role,is_active FROM public.staff_members WHERE user_id=$1::uuid AND restaurant_id=$2::uuid LIMIT 1",[user.id,RESTAURANT_ID]);
+  if(!owners.length||owners[0].role!=="owner"||owners[0].is_active!==true)return json(res,403,{error:"Only an active restaurant owner can manage staff."},origin);
+  const body=req.body&&typeof req.body==="object"?req.body:{},action=String(body.action||"");
+  if(action==="list"){
+   const staff=await sql().query('SELECT s.user_id::text,s.role,s.restaurant_id::text,s.is_active,s.display_name,s.title,u.email FROM public.staff_members s LEFT JOIN neon_auth."user" u ON u.id=s.user_id WHERE s.restaurant_id=$1::uuid ORDER BY s.role,s.display_name',[RESTAURANT_ID]);
+   return json(res,200,{staff},origin);
+  }
+  if(action==="add"){
+   const email=String(body.email||"").trim().toLowerCase(),display_name=String(body.display_name||"").trim(),role=String(body.role||"waiter"),title=["Mr","Ms","Mrs","Dr"].includes(body.title)?body.title:"Mr";
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(res,400,{error:"Enter a valid staff email."},origin);
+   if(display_name.length<1||display_name.length>80)return json(res,400,{error:"Enter a staff name up to 80 characters."},origin);
+   if(!["waiter","kitchen"].includes(role))return json(res,400,{error:"Choose Waiter / Staff or Kitchen."},origin);
+   if(email===String(user.email||"").toLowerCase())return json(res,400,{error:"The owner account cannot be added as staff."},origin);
+   const target=await sql().query('SELECT id::text FROM neon_auth."user" WHERE lower(email)=lower($1) LIMIT 1',[email]);
+   if(!target.length)return json(res,409,{error:"This email has no Neon account yet. Ask the staff member to create an account on the staff portal first, then add them here."},origin);
+   const uid=target[0].id;
+   const existing=await sql().query("SELECT role FROM public.staff_members WHERE user_id=$1::uuid AND restaurant_id=$2::uuid LIMIT 1",[uid,RESTAURANT_ID]);
+   if(existing[0]?.role==="owner")return json(res,409,{error:"This account is already the owner."},origin);
+   await sql().query("INSERT INTO public.staff_members(user_id,restaurant_id,role,is_active,display_name,title) VALUES($1::uuid,$2::uuid,$3,true,$4,$5) ON CONFLICT(user_id,restaurant_id) DO UPDATE SET role=excluded.role,is_active=true,display_name=excluded.display_name,title=excluded.title",[uid,RESTAURANT_ID,role,display_name,title]);
+   return json(res,200,{ok:true,email,role,message:"Staff access is ready. The staff member signs in with their own Neon account."},origin);
+  }
+  const userId=String(body.user_id||"");if(!/^[0-9a-f-]{36}$/i.test(userId))return json(res,400,{error:"Invalid staff account."},origin);
+  const target=await sql().query("SELECT role FROM public.staff_members WHERE user_id=$1::uuid AND restaurant_id=$2::uuid LIMIT 1",[userId,RESTAURANT_ID]);
+  if(!target.length)return json(res,404,{error:"Staff account not found."},origin);
+  if(target[0].role==="owner"||userId===user.id)return json(res,403,{error:"Owner access is protected."},origin);
+  if(action==="toggle"){
+   const active=body.active===true;await sql().query("UPDATE public.staff_members SET is_active=$1 WHERE user_id=$2::uuid AND restaurant_id=$3::uuid",[active,userId,RESTAURANT_ID]);return json(res,200,{ok:true,is_active:active},origin);
+  }
+  if(action==="remove"){
+   await sql().query("DELETE FROM public.staff_members WHERE user_id=$1::uuid AND restaurant_id=$2::uuid",[userId,RESTAURANT_ID]);return json(res,200,{ok:true},origin);
+  }
+  return json(res,400,{error:"Unknown staff action."},origin);
+ }catch(error){console.error("Neon staff manager error",error);return json(res,500,{error:"Staff management request failed."},origin);}
+}
