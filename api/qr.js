@@ -75,7 +75,10 @@ export default async function handler(req, res) {
           SELECT item_name, quantity, unit_price
           FROM order_items WHERE order_id = ${orderId}::uuid ORDER BY id
         `;
-        return reply(res, 200, { ok: true, order: orders[0], items }, origin);
+        const summaries = await sql`
+          SELECT public.get_table_order_edit_summary(${orderId}::uuid, ${tableId}::uuid) AS summary
+        `;
+        return reply(res, 200, { ok: true, order: orders[0], items, edit_summary: summaries[0].summary }, origin);
       }
       return reply(res, 400, { ok: false, error: "Unknown action" }, origin);
     }
@@ -87,7 +90,6 @@ export default async function handler(req, res) {
       const tableId = String(body.table_id || "");
       if (action === "request_edit" || action === "pause_edit" || action === "resume_edit") {
         if (!UUID.test(orderId) || !UUID.test(tableId)) return reply(res, 400, { ok: false, error: "Invalid order reference" }, origin);
-        const fn = action === "request_edit" ? "request_table_order_edit" : action === "pause_edit" ? "pause_table_order_edit" : "resume_table_order_edit";
         if (action === "request_edit") {
           const rows = await sql`SELECT public.request_table_order_edit(${orderId}::uuid, ${tableId}::uuid) AS result`;
           return reply(res, 200, { ok: true, result: rows[0].result }, origin);
