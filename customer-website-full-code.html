@@ -536,12 +536,12 @@ body:not(.checkout-page){height:auto!important;min-height:100dvh!important;overf
 <section id="staffView" class="hidden"><div class="panel" id="loginPanel"><div class="eyebrow">Team access</div><h2>Staff dashboard</h2><p class="muted">Sign in using your Neon staff account.</p><form id="loginForm"><div class="field"><label>Email</label><input id="staffEmail" type="email" required autocomplete="username"></div><div class="field"><label>Password</label><input id="staffPassword" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%">Sign in</button></form></div><div id="dashboard" class="hidden"><div class="panel"><div class="section-head" style="margin-top:0;flex-wrap:wrap"><h2>Kitchen & orders</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" onclick="openTablesPage()">All tables</button></div></div><p class="muted">Orders refresh here. Every order shows the table number it came from.</p><button class="secondary" onclick="logout()">Sign out</button></div><div id="editRequests"></div><div id="orders"></div></div><div id="tablesPage" class="hidden"><div class="panel"><div class="section-head" style="margin-top:0;flex-wrap:wrap"><div><div class="eyebrow">Table management</div><h2>All 10 tables</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" onclick="copyAllTableLinks()">Copy all links</button><button class="secondary" onclick="backToKitchen()">← Kitchen</button></div></div><p class="muted">Select a table to copy its customer order link or open the order page. QR codes are available in the printable QR sheet.</p><div id="tableLinks" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))"></div></div></div></section>
 </main><div id="bottomCart" class="bottom-cart hidden"><div><strong id="bottomTotal">₹0</strong><div id="bottomCount" class="cart-count">0 items</div></div><button onclick="openCart()">View cart →</button></div><footer>Prepared with care · Thyme & Whisk</footer>
 <script type="module">
-import { createClient, NeonAuthAdapter } from "https://esm.sh/@neondatabase/neon-js";
+import { createClient, SupabaseAuthAdapter } from "https://esm.sh/@neondatabase/neon-js";
 const NEON_AUTH_URL="https://ep-floral-hall-biupp3jz.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth";
 const NEON_DATA_API_URL="https://ep-floral-hall-biupp3jz.apirest.c-5.ap-southeast-1.aws.neon.tech/neondb/rest/v1";
 const DEFAULT_RESTAURANT="11111111-1111-4111-8111-111111111111";
 const DEFAULT_TABLE="22222222-2222-4222-8222-222222222222";
-const db=createClient({auth:{url:NEON_AUTH_URL,adapter:NeonAuthAdapter()},dataApi:{url:NEON_DATA_API_URL}});
+const db=createClient({auth:{url:NEON_AUTH_URL,adapter:SupabaseAuthAdapter()},dataApi:{url:NEON_DATA_API_URL}});
 const params=new URLSearchParams(location.search),restaurantId=params.get("restaurant")||DEFAULT_RESTAURANT,tableId=params.get("table")||DEFAULT_TABLE,staffMode=params.get("staff")==="1",tablesPage=params.get("tables")==="1",ordersPage=params.get("orders")==="1",checkoutPage=params.get("checkout")==="1",addToOrderMode=params.get("addToOrder")==="1",selectedOrderId=params.get("targetOrder")||"";
 let menuItems=[],cart={},activeCategory="All",tableNumber="1",channel=null,customerOrderChannel=null,menuSyncChannel=null,menuSyncTimer=null,menuSyncBusy=false,menuSyncSignature="",pendingModalAction=null,customerEditing={},customerEditStatus={},customerDrafts={},customerApprovalUntil={},customerRequestUsage={},customerApprovalStaff={},orderTimer=null,editPollTimer=null,syncPollTimer=null,syncPollBusy=false;
 const staffAcceptTimes={};const $=id=>document.getElementById(id),money=n=>"₹"+Number(n||0).toFixed(2);
@@ -720,14 +720,10 @@ async function confirmOrderEdit(orderId,confirmed=false){
 function backToMenu(){location.href=location.pathname+"?restaurant="+encodeURIComponent(restaurantId)+"&table="+encodeURIComponent(tableId)}
 
 function subscribeCustomerOrders(){
- if(customerOrderChannel)db.removeChannel(customerOrderChannel);if(editPollTimer)clearInterval(editPollTimer);editPollTimer=setInterval(()=>{if(ordersPage)loadCustomerOrders()},30000);
- let customerRefreshQueued=false;const refreshCustomerOrders=()=>{if(customerRefreshQueued)return;customerRefreshQueued=true;setTimeout(()=>{customerRefreshQueued=false;if(ordersPage||!$("customerOrdersPanel").classList.contains("hidden"))loadCustomerOrders()},350)};
- syncPollTimer=setInterval(()=>{if(document.hidden||staffMode||!tableId||syncPollBusy)return;const panel=$("customerOrdersPanel");if((ordersPage||(panel&&!panel.classList.contains("hidden")))&&!Object.values(customerEditing).some(Boolean)){syncPollBusy=true;loadCustomerOrders().finally(()=>{syncPollBusy=false})}},1000);
- customerOrderChannel=db.channel("customer-orders-"+tableId)
- .on("postgres_changes",{event:"*",schema:"public",table:"orders",filter:"table_id=eq."+tableId},refreshCustomerOrders)
- .on("postgres_changes",{event:"*",schema:"public",table:"order_items"},refreshCustomerOrders)
- .on("postgres_changes",{event:"*",schema:"public",table:"order_edit_requests"},refreshCustomerOrders)
- .subscribe();
+ if(customerOrderChannel)customerOrderChannel=null;
+ if(editPollTimer)clearInterval(editPollTimer);if(syncPollTimer)clearInterval(syncPollTimer);
+ editPollTimer=setInterval(()=>{if(ordersPage)loadCustomerOrders()},10000);
+ syncPollTimer=setInterval(()=>{if(document.hidden||staffMode||!tableId||syncPollBusy)return;const panel=$("customerOrdersPanel");if((ordersPage||(panel&&!panel.classList.contains("hidden")))&&!Object.values(customerEditing).some(Boolean)){syncPollBusy=true;loadCustomerOrders().finally(()=>{syncPollBusy=false})}},4000);
 }
 
 function newOrder(){if(window.orderSuccessTimer){clearTimeout(window.orderSuccessTimer);window.orderSuccessTimer=null}$("confirmation").classList.add("hidden");$("confirmation").classList.remove("order-success-overlay");$("customerName").value="";$("customerPhone").value="";window.scrollTo({top:0,behavior:"smooth"})}
