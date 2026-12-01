@@ -541,7 +541,7 @@ const NEON_AUTH_URL="https://ep-floral-hall-biupp3jz.neonauth.c-5.ap-southeast-1
 const NEON_DATA_API_URL="https://ep-floral-hall-biupp3jz.apirest.c-5.ap-southeast-1.aws.neon.tech/neondb/rest/v1";
 const DEFAULT_RESTAURANT="11111111-1111-4111-8111-111111111111";
 const DEFAULT_TABLE="22222222-2222-4222-8222-222222222222";
-const db=createClient({auth:{url:NEON_AUTH_URL,adapter:SupabaseAuthAdapter()},dataApi:{url:NEON_DATA_API_URL}});
+const db=createClient({auth:{url:NEON_AUTH_URL,adapter:SupabaseAuthAdapter(),allowAnonymous:true},dataApi:{url:NEON_DATA_API_URL}});
 const params=new URLSearchParams(location.search),restaurantId=params.get("restaurant")||DEFAULT_RESTAURANT,tableId=params.get("table")||DEFAULT_TABLE,staffMode=params.get("staff")==="1",tablesPage=params.get("tables")==="1",ordersPage=params.get("orders")==="1",checkoutPage=params.get("checkout")==="1",addToOrderMode=params.get("addToOrder")==="1",selectedOrderId=params.get("targetOrder")||"";
 let menuItems=[],cart={},activeCategory="All",tableNumber="1",channel=null,customerOrderChannel=null,menuSyncChannel=null,menuSyncTimer=null,menuSyncBusy=false,menuSyncSignature="",pendingModalAction=null,customerEditing={},customerEditStatus={},customerDrafts={},customerApprovalUntil={},customerRequestUsage={},customerApprovalStaff={},orderTimer=null,editPollTimer=null,syncPollTimer=null,syncPollBusy=false;
 const staffAcceptTimes={};const $=id=>document.getElementById(id),money=n=>"₹"+Number(n||0).toFixed(2);
