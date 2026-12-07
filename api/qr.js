@@ -118,13 +118,16 @@ export default async function handler(req, res) {
       if (!customerName || customerName.length > 100) return reply(res, 400, { ok: false, error: "Enter customer name (maximum 100 characters)" }, origin);
       if (customerPhone.length > 30) return reply(res, 400, { ok: false, error: "Invalid phone number" }, origin);
       if (!Array.isArray(items) || items.length < 1 || items.length > 50) return reply(res, 400, { ok: false, error: "Invalid order items" }, origin);
+      const paymentMethod = String(body.payment_method || "cash").toLowerCase();
+      if (!["cash", "upi", "qr"].includes(paymentMethod)) return reply(res, 400, { ok: false, error: "Invalid payment method" }, origin);
       const orderRows = await sql`
-        SELECT public.api_create_order(
+        SELECT public.create_order_with_payment(
           ${RESTAURANT_ID}::uuid,
           ${tableId}::uuid,
           ${customerName},
           ${customerPhone},
-          ${JSON.stringify(items)}::jsonb
+          ${JSON.stringify(items)}::jsonb,
+          ${paymentMethod}
         ) AS order_id
       `;
       return reply(res, 201, { ok: true, order_id: orderRows[0].order_id }, origin);
