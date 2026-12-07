@@ -22,6 +22,14 @@ export default async function handler(req,res){
   const owners=await sql().query("SELECT role,is_active FROM public.staff_members WHERE user_id=$1::uuid AND restaurant_id=$2::uuid LIMIT 1",[user.id,RESTAURANT_ID]);
   if(!owners.length||owners[0].role!=="owner"||owners[0].is_active!==true)return json(res,403,{error:"Only an active restaurant owner can manage staff."},origin);
   const body=req.body&&typeof req.body==="object"?req.body:{},action=String(body.action||"");
+  if(action==="lookup"){
+   const email=String(body.email||"").trim().toLowerCase();
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(res,400,{error:"Enter a valid staff email."},origin);
+   if(email===String(user.email||"").toLowerCase())return json(res,400,{error:"The owner account cannot be added as staff."},origin);
+   const found=await sql().query('SELECT id::text,name,email FROM neon_auth."user" WHERE lower(email)=lower($1) LIMIT 1',[email]);
+   if(!found.length)return json(res,404,{error:"No existing account found for this email."},origin);
+   return json(res,200,{user:found[0]},origin);
+  }
   if(action==="list"){
    const staff=await sql().query('SELECT s.user_id::text,s.role,s.restaurant_id::text,s.is_active,s.display_name,s.title,u.email FROM public.staff_members s LEFT JOIN neon_auth."user" u ON u.id=s.user_id WHERE s.restaurant_id=$1::uuid ORDER BY s.role,s.display_name',[RESTAURANT_ID]);
    return json(res,200,{staff},origin);
