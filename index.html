@@ -1584,6 +1584,36 @@ input::placeholder,textarea::placeholder{color:#5b6d83!important;opacity:1!impor
 
 
 
+
+<style id="checkout-summary-scroll-fix">
+/* Scroll the order-summary card itself; keep all checkout actions in its scroll content. */
+@media (min-width: 761px) {
+  body.checkout-page .checkout-summary {
+    box-sizing: border-box !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: thin !important;
+    scrollbar-gutter: stable !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  body.checkout-page .checkout-summary > * {
+    flex-shrink: 0 !important;
+  }
+  body.checkout-page .checkout-summary .checkout-action-row,
+  body.checkout-page .checkout-summary #submitBtn {
+    position: relative !important;
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
+</style>
 </head>
 <body>
 <header><div class="top"><div><div class="brand" id="restaurantBrandName">THYME &amp; WHISK.</div><div class="tag">Good food. Good mood.</div></div><div class="customer-header-actions"><div class="table-pill" id="tableLabel">Finding your table...</div><button id="customerOrdersBtn" class="secondary hidden" onclick="openCustomerOrders()" style="background:#ffffff17;color:white;border-color:#ffffff30;border-radius:24px;padding:9px 12px;font-size:12px">Orders <span id="customerOrdersCount"></span></button><button id="customerRefreshBtn" class="secondary" onclick="window.location.reload()" style="background:#ffffff17;color:white;border-color:#ffffff30;border-radius:24px;padding:9px 12px;font-size:12px">↻ Refresh</button></div></div></header>
