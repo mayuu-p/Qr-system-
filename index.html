@@ -1373,7 +1373,7 @@ body:not(.checkout-page) *{touch-action:pan-y}
 
 
 /* CUSTOMER VISUAL REFRESH — soft pastel collections/browse aesthetic from the supplied mobile reference.
-   CSS-only: preserve ordering, menu/cart logic, Supabase requests, URLs, and all existing controls. */
+   CSS-only: preserve ordering, menu/cart logic, Neon Data API requests, URLs, and all existing controls. */
 :root{--ink:#26364b;--green:#4e81b8;--lime:#a7d9ca;--cream:#edf5ff;--muted:#7a8da4;--line:rgba(255,255,255,.86);--white:#fff;--red:#d94d70}
 html{background:#a9c9ed;scroll-behavior:smooth}
 body{color:#293b52;background:radial-gradient(ellipse at 6% 6%,rgba(197,237,255,.95),transparent 34%),radial-gradient(ellipse at 92% 6%,rgba(222,213,255,.95),transparent 35%),radial-gradient(ellipse at 80% 84%,rgba(189,236,240,.85),transparent 36%),linear-gradient(135deg,#d7e9fa 0%,#e3e7ff 52%,#d5f1ef 100%)}
@@ -1636,7 +1636,7 @@ async function loadMenu(showLoading=true){
   ]);
   if(seq!==menuLoadSequence)return;
   if(result===timeoutTag){
-   if(el&&!menuItems.length)el.innerHTML='<div class="menu-load-error"><p>Menu request timed out. Check your connection or Supabase status.</p><button type="button" class="secondary" onclick="loadMenu(true)">Retry menu</button></div>';else if(menuItems.length)console.warn("Menu refresh timed out; keeping cached menu visible.");
+   if(el&&!menuItems.length)el.innerHTML='<div class="menu-load-error"><p>Menu request timed out. Check your connection or Neon database status.</p><button type="button" class="secondary" onclick="loadMenu(true)">Retry menu</button></div>';else if(menuItems.length)console.warn("Menu refresh timed out; keeping cached menu visible.");
    notify("Menu request timed out after 10 seconds.","error");
    if(!window.__menuRetryTimer)window.__menuRetryTimer=setTimeout(()=>{window.__menuRetryTimer=null;if(!document.hidden)loadMenu(true)},20000);
    return;
