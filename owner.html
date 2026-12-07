@@ -5,8 +5,6 @@
 <title>Table & Thyme · Owner Controller</title>
 
 <script>window.addEventListener("error",function(e){const n=document.getElementById("loginError");if(n)n.textContent="Owner page JavaScript failed: "+(e.message||"initialization error")+". Reload the page and try again.";});window.addEventListener("unhandledrejection",function(e){const n=document.getElementById("loginError");if(n)n.textContent="Owner page initialization failed: "+(e.reason&&e.reason.message||"network or JavaScript error")+". Reload and try again.";});
-// Keep the Oct 26 inline controls callable after switching to ES modules.
-Object.assign(window,{$,addStaff,appConfirm,applyHotelName,boot,cancel,closeMenuEditor,closeProfileMenu,confirmOrderPayment,copyTableLink,customerShortTableLink,deleteMenuItem,editMenuItem,editStaffName,esc,finish,go,isPaid,loadMenu,loadOrders,loadStaff,loadStore,loadTables,login,money,openMenuEditor,ownerApi,ownerImageFor,ownerSettings,preserveDashboardScroll,queueRefresh,refreshAll,renderMenu,renderOrders,renderOverview,renderPaymentPreview,renderPayments,renderStaff,renderTables,revokeStaff,saveHotelName,saveMenu,saveOrderStatus,savePaymentSettings,saveStaffEdit,saveStore,setAvailability,setTableActive,subscribeLive,toast,toggleProfileMenu,toggleStaff});
 </script>
 <style>
 html,body{overscroll-behavior:none;overscroll-behavior-y:none;overscroll-behavior-x:none}
@@ -623,4 +621,7 @@ $("hotelNameForm").addEventListener("submit",saveHotelName);$("loginForm").addEv
  document.addEventListener("wheel",e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(["+","=","-","0"].includes(e.key)))e.preventDefault()});document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});document.addEventListener("gesturechange",e=>e.preventDefault(),{passive:false});document.addEventListener("gestureend",e=>e.preventDefault(),{passive:false});
 // Prevent browser pull-to-refresh at the top edge while keeping dashboard content scrollable.
 let pullStartY=0;document.addEventListener("touchstart",e=>{if(e.touches&&e.touches.length===1)pullStartY=e.touches[0].clientY},{passive:true});/* Native touch scrolling is intentionally not intercepted; CSS overscroll-behavior prevents scroll chaining. */boot();
+
+// Expose functions used by the original Oct 26 inline controls after module initialization.
+Object.assign(window,{$,addStaff,appConfirm,applyHotelName,boot,cancel,closeMenuEditor,closeProfileMenu,confirmOrderPayment,copyTableLink,customerShortTableLink,deleteMenuItem,editMenuItem,editStaffName,esc,finish,go,isPaid,loadMenu,loadOrders,loadStaff,loadStore,loadTables,login,money,openMenuEditor,ownerApi,ownerImageFor,ownerSettings,preserveDashboardScroll,queueRefresh,refreshAll,renderMenu,renderOrders,renderOverview,renderPaymentPreview,renderPayments,renderStaff,renderTables,revokeStaff,saveHotelName,saveMenu,saveOrderStatus,savePaymentSettings,saveStaffEdit,saveStore,setAvailability,setTableActive,subscribeLive,toast,toggleProfileMenu,toggleStaff});
 </script></body></html>
