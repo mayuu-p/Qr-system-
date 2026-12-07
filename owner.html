@@ -588,21 +588,12 @@ async function saveStaffEdit(e){
 async function addStaff(e){
  e.preventDefault();const display_name=$("staffName").value.trim(),email=$("staffEmail").value.trim().toLowerCase(),password=$("staffPassword").value,role=$("staffRole").value,title=$("staffTitle").value,btn=$("addStaffBtn");
  if(!display_name||display_name.length>80||!email||password.length<8||password.length>72){toast("Enter a valid name, email and password (8–72 characters).","error");return}
- if(!await appConfirm("Create a new login for "+email+" with the password you entered, then grant "+role+" access? Keep this password private and share it only with this staff member.","Create staff login"))return;
+ if(!await appConfirm("Create a staff login for "+email+" with the password you entered, then grant "+role+" access? Keep this password private and share it only with this staff member.","Create staff login"))return;
  btn.disabled=true;btn.textContent="Creating account…";
  try{
-  try{
-   await neonAdminApi("admin/create-user",{name:display_name,email,password,role:"user"});
-  }catch(createError){
-   if(!/already exists|user exists|duplicate/i.test(createError?.message||""))throw createError;
-   const {data:found,error:lookupError}=await ownerStaffApi("lookup",{email});
-   if(lookupError||!found?.user?.id)throw new Error(lookupError?.message||found?.error||"Existing account could not be verified.");
-   await neonAdminApi("admin/set-user-password",{userId:found.user.id,newPassword:password});
-   await neonAdminApi("admin/update-user",{userId:found.user.id,data:{name:display_name}});
-  }
-  const {data,error}=await ownerStaffApi("add",{display_name,email,role,title});
-  if(error||data?.error)throw new Error(data?.error||error?.message||"Could not grant restaurant access.");
-  $("staffForm").reset();await loadStaff();toast("Staff login created/updated and "+role+" access granted.","success");
+  const {data,error}=await ownerStaffApi("add",{display_name,email,password,role,title});
+  if(error||data?.error)throw new Error(data?.error||error?.message||"Could not create staff login.");
+  $("staffForm").reset();await loadStaff();toast("Staff login created and "+role+" access granted.","success");
  }catch(err){toast("Could not create staff account: "+(err?.message||"Unknown error"),"error")}
  finally{btn.disabled=false;btn.textContent="Add / update staff access"}
 }
