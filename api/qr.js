@@ -50,7 +50,7 @@ export default async function handler(req, res) {
           return reply(res, 404, { ok: false, error: "Table is unavailable" }, origin);
         }
         const items = await sql`
-          SELECT id, name, price, category, image_path
+          SELECT id, name, price, category, image_path, is_available
           FROM menu_items
           WHERE restaurant_id = ${RESTAURANT_ID}::uuid AND is_available = true
           ORDER BY category, name
@@ -122,6 +122,19 @@ export default async function handler(req, res) {
       const requestId = String(body.request_id || "");
       if (!["cash", "upi", "qr"].includes(paymentMethod)) return reply(res, 400, { ok: false, error: "Invalid payment method" }, origin);
       if (!UUID.test(requestId)) return reply(res, 400, { ok: false, error: "Invalid order request ID" }, origin);
+      const activeTable = await sql`
+        SELECT t.id
+        FROM restaurant_tables t
+        JOIN restaurants r ON r.id = t.restaurant_id
+        WHERE t.id = ${tableId}::uuid
+          AND t.restaurant_id = ${RESTAURANT_ID}::uuid
+          AND t.is_active = true
+          AND r.is_active = true
+        LIMIT 1
+      `;
+      if (!activeTable.length) {
+        return reply(res, 409, { ok: false, error: "This table or restaurant is currently unavailable. Please ask staff for an active QR code." }, origin);
+      }
       const orderRows = await sql`
         SELECT public.create_order_with_payment(
           ${RESTAURANT_ID}::uuid,

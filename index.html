@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<script>(function(){var u=new URL(location.href);if(u.searchParams.get("v")!=="20261026m"){u.searchParams.set("v","20261026m");location.replace(u.href)}})();
+<script>(function(){var u=new URL(location.href);if(u.searchParams.get("v")!=="20261207n"){u.searchParams.set("v","20261207n");location.replace(u.href)}})();
 </script>
 <meta name="theme-color" content="#17251f">
 <title>Thyme & Whisk | Order at Your Table</title>
@@ -1622,38 +1622,53 @@ function selectPaymentMethod(method){if(!checkoutPaymentConfig.methods.includes(
 function launchUpiPayment(){const url=buildUpiIntent();if(!url){notify("Ask the restaurant to configure a UPI ID or payment URL.","error");return}window.location.href=url}
 async function loadCheckoutPaymentSettings(){const {data,error}=await db.from("restaurants").select("payment_methods,payment_upi_id,payment_payee_name,payment_url,payment_qr_url").eq("id",restaurantId).maybeSingle();if(error){console.warn("Checkout payment settings could not load",error);checkoutPaymentConfig={methods:["cash"],upiId:"",payeeName:"Thyme & Whisk",paymentUrl:"",qrUrl:""};return}if(data){checkoutPaymentConfig={methods:Array.isArray(data.payment_methods)?data.payment_methods:["cash"],upiId:data.payment_upi_id||"",payeeName:data.payment_payee_name||"Thyme & Whisk",paymentUrl:data.payment_url||"",qrUrl:data.payment_qr_url||""};selectedPaymentMethod=checkoutPaymentConfig.methods[0]||"cash"}renderCheckoutPayment()}
 async function loadRestaurantBrand(){const brandCacheKey="qr-restaurant-brand-v1:"+restaurantId;const applyName=name=>{const clean=String(name||"").trim();if(!clean)return;const el=$("restaurantBrandName");if(el)el.textContent=clean;document.title=clean+" | Order at Your Table";document.querySelectorAll("footer").forEach(el=>{el.textContent=el.textContent.replace(/Thyme\s*&\s*Whisk/gi,clean)});try{localStorage.setItem(brandCacheKey,clean)}catch(e){}};try{const cachedName=localStorage.getItem(brandCacheKey);if(cachedName)applyName(cachedName)}catch(e){}try{const {data,error}=await db.from("restaurants").select("name").eq("id",restaurantId).maybeSingle();if(error)throw error;if(data?.name)applyName(data.name);if(window.restaurantBrandChannel)db.removeChannel(window.restaurantBrandChannel);window.restaurantBrandChannel=db.channel("restaurant-brand-"+restaurantId).on("postgres_changes",{event:"UPDATE",schema:"public",table:"restaurants",filter:"id=eq."+restaurantId},payload=>applyName(payload.new?.name)).subscribe();if(window.restaurantBrandFallback)clearInterval(window.restaurantBrandFallback);window.restaurantBrandFallback=setInterval(async()=>{if(document.hidden)return;try{const {data}=await db.from("restaurants").select("name").eq("id",restaurantId).maybeSingle();if(data?.name)applyName(data.name)}catch(e){}},15000)}catch(e){console.warn("Hotel name sync unavailable",e)}}
-async function loadTable(){const tableEl=$("tableLabel");if(tableEl)tableEl.textContent="Finding your table…";const timeoutTag={tableTimeout:true};try{const result=await Promise.race([db.from("restaurant_tables").select("table_number").eq("id",tableId).eq("restaurant_id",restaurantId).maybeSingle(),new Promise(resolve=>setTimeout(()=>resolve(timeoutTag),8000))]);if(result===timeoutTag){if(tableEl)tableEl.textContent="Table connection timed out";notify("Table lookup timed out. The menu will still try to load.","error");return}const {data,error}=result;if(error||!data){if(tableEl)tableEl.textContent="Table not found";notify("Table lookup failed: "+(error?.message||"QR table is not configured"),"error");return}tableNumber=String(data.table_number).replace(/^0+/,"")||"1";if(tableEl)tableEl.textContent="TABLE "+tableNumber;$("confirmationTable").textContent="Table "+tableNumber;$("customerOrdersBtn").classList.remove("hidden");subscribeCustomerOrders()}catch(error){if(tableEl)tableEl.textContent="Table lookup failed";notify("Table lookup failed: "+(error?.message||"Connection error"),"error")}}
+let qrBootstrapPromise=null;
+async function getQrBootstrap(force=false){
+ if(force)qrBootstrapPromise=null;
+ if(!qrBootstrapPromise){
+  const url="https://qr-system-neon-api.vercel.app/api/qr?action=menu&table_id="+encodeURIComponent(tableId);
+  qrBootstrapPromise=fetch(url,{method:"GET",cache:"no-store",headers:{Accept:"application/json"}}).then(async response=>{
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok||!payload.ok)throw new Error(payload.error||("Restaurant API returned HTTP "+response.status));
+   return payload;
+  }).catch(error=>{qrBootstrapPromise=null;throw error});
+ }
+ return qrBootstrapPromise;
+}
+async function loadTable(){
+ const tableEl=$("tableLabel");if(tableEl)tableEl.textContent="Connecting to table…";
+ try{
+  const payload=await getQrBootstrap();
+  const table=payload.table;
+  if(!table||!table.table_active||!table.restaurant_active)throw new Error("This table is currently unavailable. Please ask the restaurant staff.");
+  tableNumber=String(table.table_number).replace(/^0+/,"")||"1";
+  if(tableEl)tableEl.textContent="TABLE "+tableNumber;
+  $("confirmationTable").textContent="Table "+tableNumber;
+  $("customerOrdersBtn").classList.remove("hidden");
+  subscribeCustomerOrders();
+ }catch(error){
+  if(tableEl)tableEl.textContent="Table unavailable";
+  notify("Table connection failed: "+(error.message||"Please retry."),"error");
+ }
+}
 let menuLoadSequence=0;
 async function loadMenu(showLoading=true){
  const seq=++menuLoadSequence,el=$("menu"),cacheKey="qr-menu-cache-v2:"+restaurantId;
  if(!menuItems.length){try{const cached=JSON.parse(sessionStorage.getItem(cacheKey)||"null");if(Array.isArray(cached)&&cached.length){menuItems=cached;menuSyncSignature=JSON.stringify(cached);renderCategories();renderMenu()}}catch(e){}}
  if(showLoading&&el&&!menuItems.length)el.textContent="Loading fresh menu…";
- const timeoutTag={timeout:true};
  try{
-  const result=await Promise.race([
-   db.from("menu_items").select("id,name,price,category,image_path,is_available").eq("restaurant_id",restaurantId).order("name"),
-   new Promise(resolve=>setTimeout(()=>resolve(timeoutTag),10000))
-  ]);
+  const payload=await getQrBootstrap();
   if(seq!==menuLoadSequence)return;
-  if(result===timeoutTag){
-   if(el&&!menuItems.length)el.innerHTML='<div class="menu-load-error"><p>Menu request timed out. Check your connection or Neon database status.</p><button type="button" class="secondary" onclick="loadMenu(true)">Retry menu</button></div>';else if(menuItems.length)console.warn("Menu refresh timed out; keeping cached menu visible.");
-   notify("Menu request timed out after 10 seconds.","error");
-   if(!window.__menuRetryTimer)window.__menuRetryTimer=setTimeout(()=>{window.__menuRetryTimer=null;if(!document.hidden)loadMenu(true)},20000);
-   return;
-  }
-  const {data,error}=result;
-  if(error){
-   if(el&&!menuItems.length)el.innerHTML='<div class="menu-load-error"><p>Menu could not load: '+esc(error.message||"Database error")+'</p><button type="button" class="secondary" onclick="loadMenu(true)">Retry menu</button></div>';else if(menuItems.length)console.warn("Menu refresh failed; keeping cached menu visible.",error);
-   notify("Menu error: "+(error.message||"Database error"),"error");
-   if(!window.__menuRetryTimer)window.__menuRetryTimer=setTimeout(()=>{window.__menuRetryTimer=null;if(!document.hidden)loadMenu(true)},20000);
-   return;
-  }
-  menuItems=data||[];menuSyncSignature=JSON.stringify(menuItems);try{sessionStorage.setItem(cacheKey,JSON.stringify(menuItems))}catch(e){}renderCategories();renderMenu();
-  if(!menuItems.length)notify("Menu loaded, but no menu items were found for this restaurant ID.","info");
+  const data=Array.isArray(payload.items)?payload.items:[];
+  menuItems=data.map(item=>({...item,is_available:item.is_available!==false}));
+  menuSyncSignature=JSON.stringify(menuItems);
+  try{sessionStorage.setItem(cacheKey,JSON.stringify(menuItems))}catch(e){}
+  renderCategories();renderMenu();
+  if(!menuItems.length)notify("Menu loaded, but no available items were found.","info");
  }catch(error){
   if(seq!==menuLoadSequence)return;
-  if(el&&!menuItems.length)el.innerHTML='<div class="menu-load-error"><p>Menu connection failed: '+esc(error?.message||"Unknown error")+'</p><button type="button" class="secondary" onclick="loadMenu(true)">Retry menu</button></div>';else if(menuItems.length)console.warn("Menu refresh failed; keeping cached menu visible.",error);
-  console.error("Menu load failed",error);
+  if(el&&!menuItems.length)el.innerHTML='<div class="menu-load-error"><p>Menu could not load: '+esc(error.message||"Restaurant connection error")+'</p><button type="button" class="secondary" onclick="loadMenu(true)">Retry menu</button></div>';
+  notify("Menu connection failed: "+(error.message||"Please retry."),"error");
  }
 }
 async function syncLiveMenu(){if(menuSyncBusy||document.hidden||staffMode)return;menuSyncBusy=true;try{const {data,error}=await db.from("menu_items").select("id,name,price,category,image_path,is_available").eq("restaurant_id",restaurantId).order("name");if(error)return;const next=data||[],signature=JSON.stringify(next);if(signature===menuSyncSignature)return;menuSyncSignature=signature;const byId=new Map(next.map(item=>[item.id,item]));let removed=0;for(const id of Object.keys(cart)){const fresh=byId.get(id);if(!fresh||!fresh.is_available){delete cart[id];removed++}else cart[id].item=fresh}menuItems=next;renderCategories();renderMenu();renderCart();if(removed)notify("Your cart was updated because an item became unavailable or was removed.","info")}finally{menuSyncBusy=false}}
