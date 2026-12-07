@@ -14,7 +14,7 @@ function send(res,status,data,origin){
  return res.status(status).json(data);
 }
 async function authenticate(req){
- const token=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+ const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
  if(!token)return null;
  try{
   const {payload}=await jwtVerify(token,keys(),{algorithms:["EdDSA"]});
