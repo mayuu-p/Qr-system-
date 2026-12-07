@@ -1641,6 +1641,59 @@ body.checkout-page .checkout-summary .checkout-trust{
   }
 }
 </style>
+
+<style id="checkout-order-button-final-fix">
+/* QR payment must never push the submit action outside the checkout viewport. */
+body.checkout-page .checkout-summary{
+  display:flex!important;
+  flex-direction:column!important;
+  max-height:calc(100dvh - 230px)!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior:contain!important;
+  scrollbar-width:thin;
+}
+body.checkout-page #checkoutPaymentDetail{
+  flex:0 0 auto!important;
+  overflow:visible!important;
+}
+body.checkout-page #checkoutPaymentDetail img{
+  width:88px!important;
+  max-width:88px!important;
+  height:88px!important;
+  max-height:88px!important;
+  object-fit:contain!important;
+  margin:4px auto!important;
+  padding:3px!important;
+}
+body.checkout-page .checkout-action-row{
+  display:flex!important;
+  flex:0 0 auto!important;
+  position:sticky!important;
+  bottom:0!important;
+  z-index:20!important;
+  background:#f8faf6!important;
+  padding:8px 0 3px!important;
+  margin-top:6px!important;
+  box-shadow:0 -7px 12px #f8faf6!important;
+}
+body.checkout-page #submitBtn{
+  display:flex!important;
+  flex:1 1 100%!important;
+  width:100%!important;
+  min-height:46px!important;
+  visibility:visible!important;
+  opacity:1!important;
+  position:relative!important;
+  z-index:21!important;
+}
+@media(max-width:760px){
+ body.checkout-page .checkout-summary{max-height:calc(100dvh - 180px)!important}
+ body.checkout-page #checkoutPaymentDetail img{width:76px!important;height:76px!important;max-width:76px!important;max-height:76px!important}
+ body.checkout-page #submitBtn{min-height:42px!important}
+}
+</style>
 </head>
 <body>
 <header><div class="top"><div><div class="brand" id="restaurantBrandName">THYME &amp; WHISK.</div><div class="tag">Good food. Good mood.</div></div><div class="customer-header-actions"><div class="table-pill" id="tableLabel">Finding your table...</div><button id="customerOrdersBtn" class="secondary hidden" onclick="openCustomerOrders()" style="background:#ffffff17;color:white;border-color:#ffffff30;border-radius:24px;padding:9px 12px;font-size:12px">Orders <span id="customerOrdersCount"></span></button><button id="customerRefreshBtn" class="secondary" onclick="window.location.reload()" style="background:#ffffff17;color:white;border-color:#ffffff30;border-radius:24px;padding:9px 12px;font-size:12px">↻ Refresh</button></div></div></header>
