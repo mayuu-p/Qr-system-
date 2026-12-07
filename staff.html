@@ -1209,5 +1209,36 @@ document.addEventListener("contextmenu",e=>{if(!e.target.closest("input,textarea
 
  document.addEventListener("wheel",e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(["+","=","-","0"].includes(e.key)))e.preventDefault()});document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});document.addEventListener("gesturechange",e=>e.preventDefault(),{passive:false});document.addEventListener("gestureend",e=>e.preventDefault(),{passive:false});
 // Prevent browser pull-to-refresh at the top edge without disabling normal page scrolling.
-let pullStartY=0;document.addEventListener("touchstart",e=>{if(e.touches&&e.touches.length===1)pullStartY=e.touches[0].clientY},{passive:true});/* Native touch scrolling is intentionally not intercepted; CSS overscroll-behavior prevents scroll chaining. */init();
+let pullStartY=0;document.addEventListener("touchstart",e=>{if(e.touches&&e.touches.length===1)pullStartY=e.touches[0].clientY},{passive:true});/* Native touch scrolling is intentionally not intercepted; CSS overscroll-behavior prevents scroll chaining. */
+// Inline HTML handlers cannot access module-scoped functions unless explicitly exposed.
+Object.assign(window, {
+  logout,
+  openCustomerOrders,
+  closeModal,
+  confirmModalAction,
+  backToMenu,
+  closeCart,
+  submitOrder,
+  newOrder,
+  copyAllTableLinks,
+  backToKitchen,
+  openCart,
+  selectPaymentMethod,
+  launchUpiPayment,
+  loadMenu,
+  setCategory,
+  addItem,
+  changeQty,
+  draftOrderQty,
+  goAddFoodMenu,
+  confirmOrderEdit,
+  cancelCustomerEdit,
+  askToEditOrder,
+  copyTableLink,
+  acceptOrder,
+  setOrderStatus,
+  markServed,
+  respondEditRequest
+});
+init();
 </script></body></html>
