@@ -1582,6 +1582,65 @@ input::placeholder,textarea::placeholder{color:#5b6d83!important;opacity:1!impor
 }
 </style>
 
+
+<style id="checkout-place-order-visibility-fix">
+/* Keep the payment QR and the actual order-submit action visible together. */
+body.checkout-page .checkout-summary{
+  box-sizing:border-box!important;
+  max-height:calc(100dvh - 220px)!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  scrollbar-width:thin;
+  padding-bottom:14px!important;
+}
+body.checkout-page .checkout-summary .payment-detail{
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  padding:7px!important;
+  margin-top:5px!important;
+}
+body.checkout-page .checkout-summary .payment-detail img{
+  display:block!important;
+  width:min(148px,100%)!important;
+  height:auto!important;
+  max-height:148px!important;
+  object-fit:contain!important;
+  margin:6px auto!important;
+}
+body.checkout-page .checkout-summary .checkout-action-row{
+  display:flex!important;
+  position:relative!important;
+  z-index:5!important;
+  width:100%!important;
+  margin-top:9px!important;
+  padding-top:2px!important;
+  overflow:visible!important;
+}
+body.checkout-page .checkout-summary .checkout-action-row #submitBtn{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  min-height:44px!important;
+  flex:1 1 100%!important;
+  width:100%!important;
+  position:relative!important;
+  z-index:6!important;
+}
+body.checkout-page .checkout-summary .checkout-trust{
+  margin-bottom:4px!important;
+}
+@media(max-width:760px){
+  body.checkout-page .checkout-summary{
+    max-height:none!important;
+    overflow:visible!important;
+  }
+  body.checkout-page .checkout-summary .payment-detail img{
+    width:min(138px,100%)!important;
+    max-height:138px!important;
+  }
+}
+</style>
 </head>
 <body>
 <header><div class="top"><div><div class="brand" id="restaurantBrandName">THYME &amp; WHISK.</div><div class="tag">Good food. Good mood.</div></div><div class="customer-header-actions"><div class="table-pill" id="tableLabel">Finding your table...</div><button id="customerOrdersBtn" class="secondary hidden" onclick="openCustomerOrders()" style="background:#ffffff17;color:white;border-color:#ffffff30;border-radius:24px;padding:9px 12px;font-size:12px">Orders <span id="customerOrdersCount"></span></button><button id="customerRefreshBtn" class="secondary" onclick="window.location.reload()" style="background:#ffffff17;color:white;border-color:#ffffff30;border-radius:24px;padding:9px 12px;font-size:12px">↻ Refresh</button></div></div></header>
