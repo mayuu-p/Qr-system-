@@ -67,7 +67,7 @@ export default async function handler(req,res){
    if(upi&&upi.length>120||payee&&payee.length>80||url&&url.length>1000||qr&&qr.length>1000)return send(res,400,{error:"One or more payment settings are too long."},origin);
    for(const value of [url,qr])if(value&&!/^(https:\/\/|upi:\/\/)/i.test(value))return send(res,400,{error:"Payment URLs must start with https:// or upi://."},origin);
    if((methods.includes("upi")||methods.includes("qr"))&&!upi&&!url&&!qr)return send(res,400,{error:"Add a UPI ID, payment URL or QR image for digital payments."},origin);
-   const rows=await sql().query("UPDATE public.restaurants SET payment_methods=$1::text[],payment_upi_id=$2,payment_payee_name=$3,payment_url=$4,payment_qr_url=$5 WHERE id=$6::uuid RETURNING id::text,name,is_active,payment_methods,payment_upi_id,payment_payee_name,payment_url,payment_qr_url",[methods,upi,payee,url,qr,RESTAURANT_ID]);
+   const rows=await sql().query("UPDATE public.restaurants SET payment_methods=$1::jsonb,payment_upi_id=$2,payment_payee_name=$3,payment_url=$4,payment_qr_url=$5 WHERE id=$6::uuid RETURNING id::text,name,is_active,payment_methods,payment_upi_id,payment_payee_name,payment_url,payment_qr_url",[JSON.stringify(methods),upi,payee,url,qr,RESTAURANT_ID]);
    if(!rows.length)return send(res,404,{error:"Restaurant record not found."},origin);
    return send(res,200,{ok:true,restaurant:rows[0]},origin);
   }
