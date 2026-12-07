@@ -33,7 +33,7 @@ export default async function handler(req,res){
    if(!["waiter","kitchen"].includes(role))return json(res,400,{error:"Choose Waiter / Staff or Kitchen."},origin);
    if(email===String(user.email||"").toLowerCase())return json(res,400,{error:"The owner account cannot be added as staff."},origin);
    const target=await sql().query('SELECT id::text FROM neon_auth."user" WHERE lower(email)=lower($1) LIMIT 1',[email]);
-   if(!target.length)return json(res,409,{error:"This email has no Neon account yet. Ask the staff member to create an account on the staff portal first, then add them here."},origin);
+   if(!target.length)return json(res,409,{error:"This email has no Neon login account yet. Create the login in the Neon Auth dashboard, then add the email here to grant staff access."},origin);
    const uid=target[0].id;
    const existing=await sql().query("SELECT role FROM public.staff_members WHERE user_id=$1::uuid AND restaurant_id=$2::uuid LIMIT 1",[uid,RESTAURANT_ID]);
    if(existing[0]?.role==="owner")return json(res,409,{error:"This account is already the owner."},origin);
