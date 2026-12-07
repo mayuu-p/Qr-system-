@@ -43,7 +43,7 @@ export default async function handler(req,res){
    if(email===String(user.email||"").toLowerCase())return json(res,400,{error:"The owner account cannot be added as staff."},origin);
    const prior=await sql().query('SELECT id::text FROM neon_auth."user" WHERE lower(email)=lower($1) LIMIT 1',[email]);
    if(prior.length)return json(res,409,{error:"This email already has a login. Use a new email address, or have that user sign in with their existing password."},origin);
-   const authResponse=await fetch(JWKS_URL.replace(/\\/\\.well-known\\/jwks\\.json$/,"")+"/sign-up/email",{method:"POST",headers:{"Content-Type":"application/json","Origin":"https://mayuu-p.github.io"},body:JSON.stringify({name:display_name,email,password})});
+   const authResponse=await fetch(JWKS_URL.replace("/.well-known/jwks.json","")+"/sign-up/email",{method:"POST",headers:{"Content-Type":"application/json","Origin":"https://mayuu-p.github.io"},body:JSON.stringify({name:display_name,email,password})});
    const authData=await authResponse.json().catch(()=>({}));
    if(!authResponse.ok)return json(res,authResponse.status===422?409:502,{error:authData.message||authData.error||"Neon Auth could not create this login."},origin);
    const uid=String(authData.user?.id||authData.data?.user?.id||"");
