@@ -14,7 +14,7 @@ async function getUser(req){
 export default async function handler(req,res){
  const origin=String(req.headers.origin||"");
  if(origin&&origin!=="https://mayuu-p.github.io")return json(res,403,{error:"Origin not allowed."},origin);
- if(req.method==="OPTIONS"){res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");res.setHeader("Access-Control-Allow-Headers","Authorization, Content-Type");return res.status(204).end();}
+ if(req.method==="OPTIONS"){if(origin==="https://mayuu-p.github.io"){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");}res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");res.setHeader("Access-Control-Allow-Headers","Authorization, Content-Type");res.setHeader("Access-Control-Max-Age","86400");return res.status(204).end();}
  if(req.method!=="POST")return json(res,405,{error:"Method not allowed."},origin);
  if(!DATABASE_URL||!JWKS_URL)return json(res,503,{error:"Neon is not configured."},origin);
  try{
