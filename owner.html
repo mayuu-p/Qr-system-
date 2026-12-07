@@ -632,5 +632,24 @@ $("hotelNameForm").addEventListener("submit",saveHotelName);$("loginForm").addEv
 
  document.addEventListener("wheel",e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(["+","=","-","0"].includes(e.key)))e.preventDefault()});document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});document.addEventListener("gesturechange",e=>e.preventDefault(),{passive:false});document.addEventListener("gestureend",e=>e.preventDefault(),{passive:false});
 // Prevent browser pull-to-refresh at the top edge while keeping dashboard content scrollable.
-let pullStartY=0;document.addEventListener("touchstart",e=>{if(e.touches&&e.touches.length===1)pullStartY=e.touches[0].clientY},{passive:true});/* Native touch scrolling is intentionally not intercepted; CSS overscroll-behavior prevents scroll chaining. */boot();
+let pullStartY=0;document.addEventListener("touchstart",e=>{if(e.touches&&e.touches.length===1)pullStartY=e.touches[0].clientY},{passive:true});/* Native touch scrolling is intentionally not intercepted; CSS overscroll-behavior prevents scroll chaining. */
+// Expose module-scoped functions referenced by inline HTML event handlers.
+Object.assign(window, {
+  openMenuEditor,
+  go,
+  loadOrders,
+  loadStaff,
+  closeMenuEditor,
+  editMenuItem,
+  setAvailability,
+  deleteMenuItem,
+  confirmOrderPayment,
+  saveOrderStatus,
+  setTableActive,
+  copyTableLink,
+  editStaffName,
+  toggleStaff,
+  revokeStaff
+});
+boot();
 </script></body></html>
