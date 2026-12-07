@@ -1868,5 +1868,27 @@ let pullStartY=0;document.addEventListener("touchstart",e=>{if(e.touches&&e.touc
  },{passive:false});
 })();
 
+
+// Inline HTML handlers cannot access module-scoped functions unless explicitly exposed.
+Object.assign(window, {
+  openCustomerOrders,
+  closeModal,
+  confirmModalAction,
+  backToMenu,
+  closeCart,
+  launchUpiPayment,
+  submitOrder,
+  newOrder,
+  openCart,
+  selectPaymentMethod,
+  loadMenu,
+  setCategory,
+  addItem,
+  changeQty,
+  draftOrderQty,
+  goAddFoodMenu,
+  confirmOrderEdit,
+  askToEditOrder
+});
 init();
 </script></body></html>
