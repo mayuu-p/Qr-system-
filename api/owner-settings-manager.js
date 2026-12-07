@@ -17,7 +17,7 @@ async function authenticate(req){
  const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
  if(!token)return null;
  try{
-  const {payload}=await jwtVerify(token,keys(),{algorithms:["EdDSA"]});
+  const {payload}=await jwtVerify(token,keys());
   const id=String(payload.sub||"");
   if(!/^[0-9a-f-]{36}$/i.test(id))return null;
   const users=await sql().query('SELECT id::text,email FROM neon_auth."user" WHERE id=$1::uuid LIMIT 1',[id]);
