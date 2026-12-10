@@ -1849,6 +1849,92 @@ body.checkout-page{
     font-size:11px!important;
   }
 }
+
+/* BEASTMODEON: definitive checkout scroll + large QR + paired payment actions. */
+html:has(body.checkout-page){
+  height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+}
+body.checkout-page{
+  display:block!important;position:relative!important;
+  height:auto!important;min-height:100dvh!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  touch-action:pan-y!important;overscroll-behavior-y:auto!important;
+}
+body.checkout-page main,
+body.checkout-page #cartPanel,
+body.checkout-page .checkout-panel,
+body.checkout-page .checkout-layout,
+body.checkout-page .checkout-items-wrap,
+body.checkout-page .checkout-summary{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;transform:none!important;
+}
+body.checkout-page main{width:100%!important;padding:12px 16px 36px!important}
+body.checkout-page #cartPanel{width:100%!important}
+body.checkout-page .checkout-layout{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.1fr) minmax(360px,.9fr)!important;
+  align-items:start!important;gap:18px!important;top:0!important;
+}
+body.checkout-page .checkout-items-wrap{min-width:0!important}
+body.checkout-page #cartRows{
+  height:auto!important;max-height:none!important;min-height:0!important;
+  overflow:visible!important;touch-action:pan-y!important;
+}
+body.checkout-page .checkout-summary{
+  position:static!important;top:auto!important;width:100%!important;
+  align-self:start!important;box-sizing:border-box!important;padding:18px!important;
+}
+body.checkout-page #checkoutPaymentDetail,
+body.checkout-page .checkout-summary .payment-detail{
+  height:auto!important;max-height:none!important;overflow:visible!important;
+}
+body.checkout-page #checkoutPaymentDetail img,
+body.checkout-page .checkout-summary .payment-detail img{
+  display:block!important;width:min(260px,78%)!important;max-width:100%!important;
+  height:auto!important;max-height:none!important;aspect-ratio:1/1!important;
+  object-fit:contain!important;margin:12px auto!important;
+}
+body.checkout-page .checkout-action-row{
+  display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;
+  gap:10px!important;width:100%!important;margin-top:12px!important;
+}
+body.checkout-page .checkout-action-row .checkout-upi-action:not(.hidden),
+body.checkout-page .checkout-action-row .checkout-submit{
+  display:flex!important;flex:1 1 50%!important;width:50%!important;min-width:0!important;
+  min-height:50px!important;margin:0!important;padding:10px 8px!important;
+  align-items:center!important;justify-content:center!important;text-align:center!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.2!important;
+  font-size:clamp(12px,1vw,15px)!important;
+}
+@media(max-width:760px){
+  html:has(body.checkout-page),body.checkout-page{
+    height:auto!important;min-height:100%!important;max-height:none!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+  }
+  body.checkout-page main{padding:8px 10px 32px!important}
+  body.checkout-page #cartPanel,body.checkout-page .checkout-panel{
+    height:auto!important;max-height:none!important;overflow:visible!important;
+  }
+  body.checkout-page .checkout-layout{
+    display:flex!important;flex-direction:column!important;gap:12px!important;
+    height:auto!important;max-height:none!important;overflow:visible!important;
+  }
+  body.checkout-page .checkout-items-wrap,body.checkout-page .checkout-summary{
+    width:100%!important;flex:0 0 auto!important;max-height:none!important;overflow:visible!important;
+  }
+  body.checkout-page .checkout-summary{padding:13px!important}
+  body.checkout-page #checkoutPaymentDetail img,
+  body.checkout-page .checkout-summary .payment-detail img{
+    width:min(210px,72%)!important;max-height:none!important;
+  }
+  body.checkout-page .checkout-action-row{gap:7px!important}
+  body.checkout-page .checkout-action-row .checkout-upi-action:not(.hidden),
+  body.checkout-page .checkout-action-row .checkout-submit{
+    flex:1 1 50%!important;width:50%!important;min-height:46px!important;
+    padding:9px 6px!important;font-size:11px!important;
+  }
+}
 </style>
 
 </head>
