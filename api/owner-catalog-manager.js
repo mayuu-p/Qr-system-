@@ -98,11 +98,18 @@ export default async function handler(req, res) {
     if (action === "update_order_status") {
       const status = String(body.status || "");
       if (!["new","accepted","preparing","ready","served","cancelled"].includes(status)) return json(res, 400, { error: "Invalid order status." }, origin);
+      const allowedFrom = {
+        accepted: ["new"],
+        preparing: ["accepted"],
+        ready: ["preparing"],
+        served: ["ready"],
+        cancelled: ["new", "accepted", "preparing", "ready"]
+      };
       const rows = await sql().query(
-        "UPDATE public.orders SET status=$1,accepted_at=CASE WHEN $1='accepted' THEN COALESCE(accepted_at,now()) ELSE accepted_at END WHERE id=$2::uuid AND restaurant_id=$3::uuid RETURNING id::text,status,accepted_at",
-        [status, id, RESTAURANT_ID]
+        "UPDATE public.orders SET status=$1,accepted_at=CASE WHEN $1='accepted' THEN COALESCE(accepted_at,now()) ELSE accepted_at END WHERE id=$2::uuid AND restaurant_id=$3::uuid AND (status = ANY($4::text[]) OR status=$1) RETURNING id::text,status,accepted_at",
+        [status, id, RESTAURANT_ID, allowedFrom[status]]
       );
-      if (!rows.length) return json(res, 404, { error: "Order not found." }, origin);
+      if (!rows.length) return json(res, 409, { error: "Order not found or this status transition is not allowed. Refresh the order list and try again." }, origin);
       return json(res, 200, { ok: true, order: rows[0] }, origin);
     }
     if (action === "delete_menu_item") {
