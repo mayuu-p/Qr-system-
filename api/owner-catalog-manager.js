@@ -105,6 +105,11 @@ export default async function handler(req, res) {
       if (!rows.length) return json(res, 404, { error: "Order not found." }, origin);
       return json(res, 200, { ok: true, order: rows[0] }, origin);
     }
+    if (action === "delete_menu_item") {
+      const rows = await sql().query("DELETE FROM public.menu_items WHERE id=$1::uuid AND restaurant_id=$2::uuid RETURNING id::text", [id, RESTAURANT_ID]);
+      if (!rows.length) return json(res, 404, { error: "Menu item not found." }, origin);
+      return json(res, 200, { ok: true, deleted_id: rows[0].id }, origin);
+    }
     if (action === "mark_payment_received") {
       const rows = await sql().query(
         "UPDATE public.orders SET payment_status='paid' WHERE id=$1::uuid AND restaurant_id=$2::uuid RETURNING id::text,payment_status",
