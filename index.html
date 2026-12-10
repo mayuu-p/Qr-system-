@@ -2338,10 +2338,11 @@ init();
   const count=document.getElementById('cancelBellCount');count.textContent=String(pending.length);count.style.display=pending.length?'block':'none';
   host.innerHTML=rows.length?rows.slice(0,12).map(r=>{
    const title='Order #'+escHtml(r.order_code||String(r.order_id).slice(0,7));
-   if(r.status==='pending'&&r.requested_by_role==='staff'&&r.customer_decision===null)return '<div class="cancel-item"><b>'+title+'</b><p>Staff requested cancellation. Allow or deny. Owner may override within 2 minutes.</p><button onclick="respondCustomerCancellation(\''+r.id+'\',true)">Allow</button><button class="deny" onclick="respondCustomerCancellation(\''+r.id+'\',false)">Deny</button></div>';
+   if(r.status==='pending'&&r.requested_by_role==='staff'&&r.customer_decision===null)return '<div class="cancel-item" data-customer-request="'+r.id+'"><b>'+title+'</b><p>Staff requested cancellation. Allow or deny. Owner may override within 2 minutes.</p><button data-customer-decision="allow">Allow</button><button class="deny" data-customer-decision="deny">Deny</button></div>';
    const msg=r.status==='pending'?'Waiting for owner decision · '+Math.max(0,Math.ceil((new Date(r.decision_deadline).getTime()-Date.now())/1000))+'s':r.status==='approved'?'Cancellation approved.':r.status==='rejected'?'Cancellation denied.':'Request expired.';
    return '<div class="cancel-item"><b>'+title+'</b><p>'+escHtml(msg)+'</p></div>';
   }).join(''):'<p class="muted">No cancellation notifications yet.</p>';
+  host.querySelectorAll('[data-customer-request]').forEach(card=>card.querySelectorAll('[data-customer-decision]').forEach(btn=>btn.addEventListener('click',()=>respondCustomerCancellation(card.dataset.customerRequest,btn.dataset.customerDecision==='allow'))));
  }
  window.refreshCustomerCancellation=refreshCustomerCancellation;
  refreshCustomerCancellation();setInterval(()=>{if(!document.hidden)refreshCustomerCancellation()},4000);
