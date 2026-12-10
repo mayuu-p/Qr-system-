@@ -56,6 +56,23 @@ export default async function handler(req, res) {
     if (!ownerId) return json(res, 401, { error: "Owner session invalid or expired. Sign in again." }, origin);
     const body = req.body && typeof req.body === "object" ? req.body : {};
     const action = String(body.action || "");
+    if (action === "list_menu_items") {
+      const items = await sql().query("SELECT id::text,restaurant_id::text,name,price,category,image_path,is_available FROM public.menu_items WHERE restaurant_id=$1::uuid ORDER BY category,name", [RESTAURANT_ID]);
+      return json(res, 200, { ok: true, items }, origin);
+    }
+    if (action === "list_tables") {
+      const tables = await sql().query("SELECT id::text,restaurant_id::text,table_number,is_active FROM public.restaurant_tables WHERE restaurant_id=$1::uuid ORDER BY table_number", [RESTAURANT_ID]);
+      return json(res, 200, { ok: true, tables }, origin);
+    }
+    if (action === "list_orders") {
+      const listedOrders = await sql().query("SELECT id::text,order_code,table_id::text,customer_name,customer_phone,status,total,created_at,accepted_at,edit_count,payment_method,payment_status FROM public.orders WHERE restaurant_id=$1::uuid ORDER BY created_at DESC LIMIT 200", [RESTAURANT_ID]);
+      const ids = listedOrders.map(order => order.id);
+      const listedItems = ids.length
+        ? await sql().query("SELECT order_id::text,menu_item_id::text,item_name,quantity,unit_price FROM public.order_items WHERE order_id=ANY($1::uuid[]) ORDER BY id", [ids])
+        : [];
+      return json(res, 200, { ok: true, orders: listedOrders, items: listedItems }, origin);
+    }
+
     const id = String(body.id || "");
 
     if (action === "save_menu_item") {
