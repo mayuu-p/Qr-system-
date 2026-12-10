@@ -519,10 +519,9 @@ async function loadTables(){const {data,error}=await db.from("restaurant_tables"
 async function loadStaff(){
  let data=null,error=null;try{data=await ownerApi("list")}catch(err){error=err;}
  if(error||data?.error){toast("Staff list failed: "+(data?.error||error?.message||"Unknown error"),"error");return}
- const apiStaff=data?.staff||[];
- const {data:roster,error:rosterError}=await db.from("staff_members").select("user_id,restaurant_id,role,is_active,display_name,title").eq("restaurant_id",RESTAURANT_ID);
- if(rosterError){toast("Staff names could not load: "+rosterError.message,"error");staff=apiStaff;renderStaff();return}
- const nextStaff=(roster||[]).map(member=>({...member,email:apiStaff.find(x=>x.user_id===member.user_id)?.email||"",display_name:member.display_name||apiStaff.find(x=>x.user_id===member.user_id)?.display_name||""}));if(JSON.stringify(nextStaff)===JSON.stringify(staff))return;staff=nextStaff;
+ const nextStaff=data?.staff||[];
+ if(JSON.stringify(nextStaff)===JSON.stringify(staff))return;
+ staff=nextStaff;
  renderStaff();
 }
 function applyHotelName(name){const clean=String(name||"").trim();if(!clean)return;const top=$("ownerBrandName"),login=$("loginBrandName");if(top)top.textContent=clean;if(login)login.textContent=clean;document.title=clean+" · Owner Controller";if($("hotelNameInput")&&document.activeElement!==$("hotelNameInput"))$("hotelNameInput").value=clean;try{localStorage.setItem("qr-owner-brand-v1:"+RESTAURANT_ID,clean)}catch(e){}}
