@@ -22,6 +22,7 @@ export default async function handler(req,res){
   const owners=await sql().query("SELECT role,is_active FROM public.staff_members WHERE user_id=$1::uuid AND restaurant_id=$2::uuid LIMIT 1",[user.id,RESTAURANT_ID]);
   if(!owners.length||owners[0].role!=="owner"||owners[0].is_active!==true)return json(res,403,{error:"Only an active restaurant owner can manage staff."},origin);
   const body=req.body&&typeof req.body==="object"?req.body:{},action=String(body.action||"");
+  if(action==="verify")return json(res,200,{ok:true,user:{id:user.id,email:user.email},role:"owner"},origin);
   if(action==="lookup"){
    const email=String(body.email||"").trim().toLowerCase();
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(res,400,{error:"Enter a valid staff email."},origin);
