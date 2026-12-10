@@ -63,7 +63,7 @@ export default async function handler(req, res) {
         if (!UUID.test(orderId) || !UUID.test(tableId)) return reply(res, 400, { ok: false, error: "Invalid order reference" }, origin);
         const orders = await sql`
           SELECT id, table_id, customer_name, status, total, created_at, order_code,
-                 accepted_at, edit_count, payment_method, payment_status,
+                 accepted_at, edit_count, edit_deadline_at, payment_method, payment_status,
                  accepted_by_name, accepted_by_title
           FROM orders
           WHERE id = ${orderId}::uuid AND table_id = ${tableId}::uuid
