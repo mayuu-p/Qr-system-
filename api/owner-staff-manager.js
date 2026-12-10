@@ -55,6 +55,13 @@ export default async function handler(req,res){
   const target=await sql().query("SELECT role FROM public.staff_members WHERE user_id=$1::uuid AND restaurant_id=$2::uuid LIMIT 1",[userId,RESTAURANT_ID]);
   if(!target.length)return json(res,404,{error:"Staff account not found."},origin);
   if(target[0].role==="owner"||userId===user.id)return json(res,403,{error:"Owner access is protected."},origin);
+  if(action==="update_profile"){
+   const displayName=String(body.display_name||"").trim(),title=["Mr","Ms","Mrs","Dr"].includes(body.title)?body.title:"Mr";
+   if(!displayName||displayName.length>80)return json(res,400,{error:"Enter a staff name from 1 to 80 characters."},origin);
+   const rows=await sql().query("UPDATE public.staff_members SET display_name=$1,title=$2 WHERE user_id=$3::uuid AND restaurant_id=$4::uuid AND role IN ('waiter','kitchen') RETURNING user_id::text,display_name,title",[displayName,title,userId,RESTAURANT_ID]);
+   if(!rows.length)return json(res,404,{error:"Staff account not found."},origin);
+   return json(res,200,{ok:true,staff:rows[0]},origin);
+  }
   if(action==="toggle"){
    const active=body.active===true;await sql().query("UPDATE public.staff_members SET is_active=$1 WHERE user_id=$2::uuid AND restaurant_id=$3::uuid",[active,userId,RESTAURANT_ID]);return json(res,200,{ok:true,is_active:active},origin);
   }
