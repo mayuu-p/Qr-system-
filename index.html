@@ -1972,6 +1972,33 @@ body.checkout-page .checkout-action-row #submitBtn{
     max-height:none!important;height:auto!important;
   }
 }
+
+/* HARD OVERRIDE: payment actions must occupy two equal columns, never stack. */
+body.checkout-page aside.checkout-summary > .checkout-action-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;justify-items:stretch!important;
+  gap:8px!important;width:100%!important;min-width:0!important;
+}
+body.checkout-page aside.checkout-summary > .checkout-action-row > #checkoutUpiAction:not(.hidden),
+body.checkout-page aside.checkout-summary > .checkout-action-row > #submitBtn{
+  display:flex!important;position:static!important;float:none!important;
+  grid-column:auto!important;grid-row:1!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  flex:none!important;margin:0!important;box-sizing:border-box!important;
+  align-self:stretch!important;justify-self:stretch!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+  text-align:center!important;justify-content:center!important;align-items:center!important;
+  min-height:48px!important;padding:9px 5px!important;
+  font-size:clamp(10px,2.8vw,14px)!important;line-height:1.15!important;
+}
+body.checkout-page aside.checkout-summary > .checkout-action-row > #checkoutUpiAction.hidden{display:none!important}
+@media(max-width:760px){
+ body.checkout-page aside.checkout-summary > .checkout-action-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:7px!important}
+ body.checkout-page aside.checkout-summary > .checkout-action-row > #checkoutUpiAction:not(.hidden),
+ body.checkout-page aside.checkout-summary > .checkout-action-row > #submitBtn{min-height:46px!important;font-size:11px!important}
+}
 </style>
 
 </head>
