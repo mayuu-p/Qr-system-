@@ -57,6 +57,25 @@ export default async function handler(req, res) {
     const body = req.body && typeof req.body === "object" ? req.body : {};
     const action = String(body.action || "");
     const id = String(body.id || "");
+
+    if (action === "save_menu_item") {
+      const itemId = id;
+      const name = String(body.name || "").trim();
+      const category = String(body.category || "").trim();
+      const price = Number(body.price);
+      const imagePath = body.image_path == null ? null : String(body.image_path).trim();
+      const available = body.is_available !== false;
+      if (itemId && !/^[0-9a-f-]{36}$/i.test(itemId)) return json(res, 400, { error: "Invalid menu item ID." }, origin);
+      if (!name || name.length > 120 || !category || category.length > 80) return json(res, 400, { error: "Food name and category are required and must be within their length limits." }, origin);
+      if (!Number.isFinite(price) || price <= 0 || price > 1000000) return json(res, 400, { error: "Enter a valid price greater than zero." }, origin);
+      if (imagePath && imagePath.length > 1000) return json(res, 400, { error: "Image path is too long." }, origin);
+      const rows = itemId
+        ? await sql().query("UPDATE public.menu_items SET name=$1,price=$2,category=$3,image_path=$4,is_available=$5 WHERE id=$6::uuid AND restaurant_id=$7::uuid RETURNING id::text,restaurant_id::text,name,price,category,image_path,is_available", [name, price, category, imagePath, available, itemId, RESTAURANT_ID])
+        : await sql().query("INSERT INTO public.menu_items(restaurant_id,name,price,category,image_path,is_available) VALUES($1::uuid,$2,$3,$4,$5,$6) RETURNING id::text,restaurant_id::text,name,price,category,image_path,is_available", [RESTAURANT_ID, name, price, category, imagePath, available]);
+      if (!rows.length) return json(res, 404, { error: "Menu item not found." }, origin);
+      return json(res, 200, { ok: true, item: rows[0] }, origin);
+    }
+
     if (!/^[0-9a-f-]{36}$/i.test(id)) return json(res, 400, { error: "Invalid record ID." }, origin);
 
     if (action === "set_menu_availability") {
