@@ -647,7 +647,7 @@ window.respondOwnerCancellation=async(id,allow)=>{if(window.__ownerCancelBusy?.h
  }
  function showOwnerCancellationPopup(r){
   const old=document.getElementById('ownerCancelPopup');if(old)old.remove();
-  const pop=document.createElement('div');pop.id='ownerCancelPopup';pop.className='owner-cancel-pop';pop.innerHTML='<button aria-label="Dismiss">×</button><b>🔔 New cancellation request</b><p style="margin:8px 0 0;font-size:13px">A staff/customer cancellation request is waiting. Owner Allow immediately cancels the order; Owner Deny rejects the request.</p>';
+  const pop=document.createElement('div');pop.id='ownerCancelPopup';pop.className='owner-cancel-pop';pop.innerHTML='<button aria-label="Dismiss">×</button><b>🔔 New cancellation request</b><p style="margin:8px 0 0;font-size:13px">A staff/customer cancellation request is waiting. Owner Allow cancels immediately. If owner does not act, the customer\'s decision takes effect after 2 minutes.</p>';
   pop.querySelector('button').addEventListener('click',()=>pop.remove());document.body.appendChild(pop);setTimeout(()=>pop.remove(),12000);
  }
  refreshOwnerCancelRequests();setInterval(()=>{if(!document.hidden&&currentUser)refreshOwnerCancelRequests()},4000);
