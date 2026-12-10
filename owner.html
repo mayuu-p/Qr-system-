@@ -631,7 +631,7 @@ let pullStartY=0;document.addEventListener("touchstart",e=>{if(e.touches&&e.touc
  const bell=document.getElementById('ownerCancelBell');bell?.addEventListener('click',()=>{drawer.classList.toggle('hidden');refreshOwnerCancelRequests()});
  drawer.querySelector('#ownerCancelClose').addEventListener('click',()=>drawer.classList.add('hidden'));
  let lastPending=new Set();
- window.respondOwnerCancellation=async(id,allow)=>{const {data,error}=await db.rpc('respond_owner_cancellation',{p_request_id:id,p_decision:allow});if(error){toast('Cancellation decision failed: '+error.message,'error');return}toast(allow?'Owner approved cancellation.':'Owner denied cancellation.','success');await refreshOwnerCancelRequests();await loadOrders()};
+ window.respondOwnerCancellation=async(id,allow)=>{if(window.__ownerCancelBusy?.has(id))return;if(!window.confirm(allow?'Approve cancellation for this order? This will cancel the order.':'Deny cancellation for this order? The order will remain active.'))return;window.__ownerCancelBusy=window.__ownerCancelBusy||new Set();window.__ownerCancelBusy.add(id);try{const {data,error}=await db.rpc('respond_owner_cancellation',{p_request_id:id,p_decision:allow});if(error)throw error;toast(allow?'Cancellation approved. Order cancelled.':'Cancellation denied. Order remains active.','success');await refreshOwnerCancelRequests();await loadOrders()}catch(e){toast('Cancellation decision failed: '+(e.message||'Try refreshing.'),'error')}finally{window.__ownerCancelBusy.delete(id)}};
  async function refreshOwnerCancelRequests(){
   if(!currentUser)return;
   const {data:expired,error:expireError}=await db.rpc('process_expired_cancellation_requests',{p_restaurant_id:RESTAURANT_ID,p_table_id:null});
