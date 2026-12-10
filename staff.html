@@ -857,6 +857,23 @@ if(typeof db.channel!=="function")db.channel=function(){const ch={on(){return ch
 if(typeof db.removeChannel!=="function")db.removeChannel=function(ch){return ch?.unsubscribe?.()||Promise.resolve("ok")};
 
 const $=id=>document.getElementById(id),money=n=>"₹"+Number(n||0).toFixed(2);
+const params=new URLSearchParams(location.search);
+const restaurantId=params.get("restaurant")||DEFAULT_RESTAURANT;
+const tableId=params.get("table")||DEFAULT_TABLE;
+const staffMode=params.get("staff")==="1"||params.get("mode")==="staff";
+const tablesPage=params.get("tables")==="1";
+const checkoutPage=params.get("checkout")==="1";
+const ordersPage=params.get("orders")==="1";
+const addToOrderMode=params.get("addToOrder")==="1";
+let selectedOrderId=params.get("targetOrder")||"";
+let tableNumber="1";
+let cart={},menuItems=[],activeCategory="All";
+let menuSyncSignature="",menuSyncBusy=false,menuSyncChannel=null,menuSyncTimer=null;
+let customerOrderChannel=null,editPollTimer=null,syncPollTimer=null,syncPollBusy=false;
+let customerEditStatus={},customerApprovalUntil={},customerRequestUsage={},customerApprovalStaff={},customerEditing={},customerDrafts={};
+let checkoutPaymentConfig={methods:["cash"],upiId:"",payeeName:"Thyme & Whisk",paymentUrl:"",qrUrl:""},selectedPaymentMethod="cash";
+let staffAudioContext=null,staffSeenOrderIds=new Set(),staffOrderBaselineReady=false,staffAcceptTimes={},channel=null,pendingModalAction=null;
+
 function playStaffOrderSound(){
  try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;if(!staffAudioContext)staffAudioContext=new AudioCtx();if(staffAudioContext.state==="suspended")staffAudioContext.resume();const ctx=staffAudioContext,now=ctx.currentTime;[0,0.22].forEach((offset,index)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.setValueAtTime(index?1046:784,now+offset);gain.gain.setValueAtTime(.0001,now+offset);gain.gain.exponentialRampToValueAtTime(.18,now+offset+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+offset+.18);osc.connect(gain);gain.connect(ctx.destination);osc.start(now+offset);osc.stop(now+offset+.2)})}catch(e){}
 }
@@ -1245,5 +1262,5 @@ document.addEventListener("contextmenu",e=>{if(!e.target.closest("input,textarea
 let pullStartY=0;document.addEventListener("touchstart",e=>{if(e.touches&&e.touches.length===1)pullStartY=e.touches[0].clientY},{passive:true});/* Native touch scrolling is intentionally not intercepted; CSS overscroll-behavior prevents scroll chaining. */init();
 
 // Expose functions used by the original Oct 26 inline controls after module initialization.
-Object.assign(window,{$,acceptOrder,addItem,addItemByIndex,alertStaffForNewOrder,applyName,askToEditOrder,backToKitchen,backToMenu,beginCustomerEdit,buildUpiIntent,cancelCustomerEdit,cartCount,cartTotal,changeQty,checkSession,close,closeCart,closeModal,confirmModalAction,confirmOrderEdit,copyAllTableLinks,copyTableLink,draftAddItem,draftOrderQty,enableStaffNotifications,esc,goAddFoodMenu,imageFallback,imageFor,init,itemNeedsPreparation,launchUpiPayment,loadCheckoutPaymentSettings,loadCustomerOrders,loadEditRequests,loadMenu,loadOrders,loadRestaurantBrand,loadTable,logout,markServed,newOrder,notify,openCart,openCustomerOrders,openTablesPage,paintStaffProfile,playStaffOrderSound,refresh,refreshCustomerOrders,registerStaffServiceWorker,renderCart,renderCategories,renderCheckoutPayment,renderMenu,renderTableLinks,renderTargetOrderPicker,respondEditRequest,selectPaymentMethod,setCategory,setOrderStatus,setupStaffProfile,shortCode,showModal,startCustomerLiveSync,submitOrder,subscribeCustomerOrders,subscribeOrders,syncLiveMenu,tableOrderUrl,tick,updateCustomerTimers,updateServeLocks,updateStatus});
+Object.assign(window,{$,acceptOrder,addItem,addItemByIndex,alertStaffForNewOrder,askToEditOrder,backToKitchen,backToMenu,beginCustomerEdit,buildUpiIntent,cancelCustomerEdit,cartCount,cartTotal,changeQty,checkSession,closeCart,closeModal,confirmModalAction,confirmOrderEdit,copyAllTableLinks,copyTableLink,draftAddItem,draftOrderQty,enableStaffNotifications,esc,goAddFoodMenu,imageFallback,imageFor,init,itemNeedsPreparation,launchUpiPayment,loadCheckoutPaymentSettings,loadCustomerOrders,loadEditRequests,loadMenu,loadOrders,loadRestaurantBrand,loadTable,logout,markServed,newOrder,notify,openCart,openCustomerOrders,openTablesPage,paintStaffProfile,playStaffOrderSound,registerStaffServiceWorker,renderCart,renderCategories,renderCheckoutPayment,renderMenu,renderTableLinks,renderTargetOrderPicker,respondEditRequest,selectPaymentMethod,setCategory,setOrderStatus,setupStaffProfile,shortCode,showModal,startCustomerLiveSync,submitOrder,subscribeCustomerOrders,subscribeOrders,syncLiveMenu,tableOrderUrl,updateCustomerTimers,updateServeLocks,updateStatus});
 </script></body></html>
