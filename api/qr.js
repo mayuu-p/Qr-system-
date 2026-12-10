@@ -40,6 +40,7 @@ export default async function handler(req, res) {
         const tables = await sql`
           SELECT t.id AS table_id, t.table_number, t.restaurant_id,
                  r.name AS restaurant_name, r.is_active AS restaurant_active,
+                 r.payment_methods, r.payment_upi_id, r.payment_payee_name, r.payment_url, r.payment_qr_url,
                  t.is_active AS table_active
           FROM restaurant_tables t
           JOIN restaurants r ON r.id = t.restaurant_id
