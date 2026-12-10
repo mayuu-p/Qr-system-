@@ -84,7 +84,7 @@ export default async function handler(req, res) {
 
     if (action === "accept_order") {
       const rows = await sql().query(
-        "UPDATE public.orders o SET status='accepted',accepted_at=COALESCE(o.accepted_at,now()),accepted_by_name=COALESCE(NULLIF($1,''),$2),accepted_by_title=$3 FROM public.staff_members s WHERE o.id=$4::uuid AND o.restaurant_id=$5::uuid AND s.user_id=$6::uuid AND s.restaurant_id=o.restaurant_id AND s.is_active=true AND s.role IN ('waiter','kitchen') RETURNING o.id::text,o.status,o.accepted_at,o.accepted_by_name,o.accepted_by_title",
+        "UPDATE public.orders o SET status='accepted',accepted_at=COALESCE(o.accepted_at,now()),accepted_by_name=COALESCE(NULLIF($1,''),$2),accepted_by_title=$3 FROM public.staff_members s WHERE o.id=$4::uuid AND o.restaurant_id=$5::uuid AND o.status='new' AND s.user_id=$6::uuid AND s.restaurant_id=o.restaurant_id AND s.is_active=true AND s.role IN ('waiter','kitchen') RETURNING o.id::text,o.status,o.accepted_at,o.accepted_by_name,o.accepted_by_title",
         [staff.display_name || "", staff.display_name || "Staff", staff.title || null, id, RESTAURANT_ID, staff.user_id]
       );
       if (!rows.length) return json(res, 404, { error: "Order not found or staff access was revoked." }, origin);
@@ -95,10 +95,10 @@ export default async function handler(req, res) {
       const status = action === "mark_served" ? "served" : String(body.status || "");
       if (!["accepted","preparing","ready","served","cancelled"].includes(status)) return json(res, 400, { error: "Invalid order status." }, origin);
       const rows = await sql().query(
-        "UPDATE public.orders o SET status=$1,accepted_at=CASE WHEN $1='accepted' THEN COALESCE(o.accepted_at,now()) ELSE o.accepted_at END FROM public.staff_members s WHERE o.id=$2::uuid AND o.restaurant_id=$3::uuid AND s.user_id=$4::uuid AND s.restaurant_id=o.restaurant_id AND s.is_active=true AND s.role IN ('waiter','kitchen') RETURNING o.id::text,o.status,o.accepted_at",
-        [status, id, RESTAURANT_ID, staff.user_id]
+        "UPDATE public.orders o SET status=$1,accepted_at=CASE WHEN $1='accepted' THEN COALESCE(o.accepted_at,now()) ELSE o.accepted_at END FROM public.staff_members s WHERE o.id=$2::uuid AND o.restaurant_id=$3::uuid AND (o.status = ANY($5::text[]) OR o.status=$1) AND s.user_id=$4::uuid AND s.restaurant_id=o.restaurant_id AND s.is_active=true AND s.role IN ('waiter','kitchen') RETURNING o.id::text,o.status,o.accepted_at",
+        [status, id, RESTAURANT_ID, staff.user_id, ({accepted:["new"],preparing:["accepted"],ready:["preparing"],served:["ready"],cancelled:["new","accepted","preparing","ready"]})[status]]
       );
-      if (!rows.length) return json(res, 404, { error: "Order not found or staff access was revoked." }, origin);
+      if (!rows.length) return json(res, 409, { error: "Order not found, staff access was revoked, or this status transition is not allowed. Refresh and try again." }, origin);
       return json(res, 200, { ok: true, order: rows[0] }, origin);
     }
 
