@@ -44,6 +44,11 @@ export default async function handler(req,res){
   if(!user)return send(res,403,{error:"Only the signed-in restaurant owner can change store settings. Sign in again."},origin);
   const body=req.body&&typeof req.body==="object"?req.body:{};
   const action=String(body.action||"");
+  if(action==="get"){
+   const rows=await sql().query("SELECT id::text,name,is_active,payment_methods,payment_upi_id,payment_payee_name,payment_url,payment_qr_url FROM public.restaurants WHERE id=$1::uuid LIMIT 1",[RESTAURANT_ID]);
+   if(!rows.length)return send(res,404,{error:"Restaurant record not found."},origin);
+   return send(res,200,{ok:true,restaurant:rows[0]},origin);
+  }
   if(action==="profile"){
    const name=String(body.name||"").trim();
    if(name.length<2||name.length>80)return send(res,400,{error:"Restaurant name must be 2–80 characters."},origin);
