@@ -4,6 +4,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 const DATABASE_URL = process.env.DATABASE_URL || "";
 const JWKS_URL = process.env.NEON_AUTH_JWKS_URL || "";
 const RESTAURANT_ID = "11111111-1111-4111-8111-111111111111";
+const ALLOWED_ORIGINS = new Set(["https://mayuu-p.github.io","https://qr-system-neon-api-git-beast-be9842-mayurpisal627-devs-projects.vercel.app"]);
 let sqlClient, jwks;
 const sql = () => sqlClient || (sqlClient = neon(DATABASE_URL));
 const keys = () => jwks || (jwks = createRemoteJWKSet(new URL(JWKS_URL)));
@@ -11,7 +12,7 @@ const keys = () => jwks || (jwks = createRemoteJWKSet(new URL(JWKS_URL)));
 function json(res, status, data, origin) {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
-  if (origin === "https://mayuu-p.github.io") {
+  if (ALLOWED_ORIGINS.has(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
   }
@@ -37,9 +38,9 @@ async function getStaff(req) {
 
 export default async function handler(req, res) {
   const origin = String(req.headers.origin || "");
-  if (origin && origin !== "https://mayuu-p.github.io") return json(res, 403, { error: "Origin not allowed." }, origin);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json(res, 403, { error: "Origin not allowed." }, origin);
   if (req.method === "OPTIONS") {
-    if (origin === "https://mayuu-p.github.io") {
+    if (ALLOWED_ORIGINS.has(origin)) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
     }
