@@ -1,9 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 
 const RESTAURANT_ID = "11111111-1111-4111-8111-111111111111";
-const ALLOWED_ORIGINS = new Set([
-  "https://mayuu-p.github.io"
-]);
+const ALLOWED_ORIGINS = new Set(["https://mayuu-p.github.io","https://qr-system-neon-api-git-beast-be9842-mayurpisal627-devs-projects.vercel.app"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function reply(res, status, body, origin) {
@@ -40,6 +38,7 @@ export default async function handler(req, res) {
         const tables = await sql`
           SELECT t.id AS table_id, t.table_number, t.restaurant_id,
                  r.name AS restaurant_name, r.is_active AS restaurant_active,
+                 r.payment_methods, r.payment_upi_id, r.payment_payee_name, r.payment_url, r.payment_qr_url,
                  t.is_active AS table_active
           FROM restaurant_tables t
           JOIN restaurants r ON r.id = t.restaurant_id

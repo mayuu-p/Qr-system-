@@ -10,7 +10,7 @@ const keys=()=>jwks||(jwks=createRemoteJWKSet(new URL(JWKS_URL)));
 function send(res,status,data,origin){
  res.setHeader("Content-Type","application/json; charset=utf-8");
  res.setHeader("Cache-Control","no-store");
- if(origin==="https://mayuu-p.github.io"){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");}
+ if(ALLOWED_ORIGINS.has(origin)){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");}
  return res.status(status).json(data);
 }
 async function authenticate(req){
@@ -29,9 +29,9 @@ async function authenticate(req){
 }
 export default async function handler(req,res){
  const origin=String(req.headers.origin||"");
- if(origin&&origin!=="https://mayuu-p.github.io")return send(res,403,{error:"Origin not allowed."},origin);
+ if(origin&&!ALLOWED_ORIGINS.has(origin))return send(res,403,{error:"Origin not allowed."},origin);
  if(req.method==="OPTIONS"){
-  if(origin==="https://mayuu-p.github.io"){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");}
+  if(ALLOWED_ORIGINS.has(origin)){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");}
   res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers","Authorization, Content-Type");
   res.setHeader("Access-Control-Max-Age","86400");
