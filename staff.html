@@ -851,6 +851,8 @@ const NEON_DATA_API_URL="https://ep-floral-hall-biupp3jz.apirest.c-5.ap-southeas
 const DEFAULT_RESTAURANT="11111111-1111-4111-8111-111111111111";
 const DEFAULT_TABLE="22222222-2222-4222-8222-222222222222";
 const db=createClient({auth:{url:NEON_AUTH_URL,adapter:SupabaseAuthAdapter(),allowAnonymous:true},dataApi:{url:NEON_DATA_API_URL}});
+async function staffAccessToken(){let result=await db.auth.getSession();if(result.error)throw result.error;let session=result.data?.session;let token=session?.access_token||"";let expires=Number(session?.expires_at||0);if(!token||!expires||expires*1000<Date.now()+90000){result=await db.auth.getSession({forceFetch:true});if(result.error)throw result.error;session=result.data?.session;token=session?.access_token||""}if(!token)throw new Error("Staff session expired. Please sign in again.");return token}
+async function staffApi(action,payload={}){let token=await staffAccessToken();for(let attempt=0;attempt<2;attempt++){const response=await fetch("https://qr-system-neon-api.vercel.app/api/staff-order-manager",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,...payload}),cache:"no-store"});const result=await response.json().catch(()=>({}));if(response.status===401&&attempt===0){const refreshed=await db.auth.getSession({forceFetch:true});if(refreshed.error)throw refreshed.error;token=refreshed.data?.session?.access_token||"";if(!token)throw new Error("Staff session expired. Please sign in again.");continue}if(!response.ok||result.error)throw new Error(result.error||("Staff API failed (HTTP "+response.status+")."));return result}throw new Error("Staff authorization could not be refreshed.")}
 
 // Neon Data API polling compatibility: the Oct 26 UI's subscriptions are backed by its existing refresh loops.
 if(typeof db.channel!=="function")db.channel=function(){const ch={on(){return ch},subscribe(){return ch},unsubscribe(){return Promise.resolve("ok")}};return ch};
@@ -930,36 +932,11 @@ async function loadRestaurantBrand(){const brandCacheKey="qr-restaurant-brand-v1
 async function loadTable(){const {data,error}=await db.from("restaurant_tables").select("table_number").eq("id",tableId).eq("restaurant_id",restaurantId).maybeSingle();if(error||!data){$("tableLabel").textContent="Table not found";notify("This QR table is not configured correctly. Please contact the restaurant.","error");return}tableNumber=String(data.table_number).replace(/^0+/,"")||"1";$("tableLabel").textContent="TABLE "+tableNumber;$("confirmationTable").textContent="Table "+tableNumber;$("customerOrdersBtn").classList.remove("hidden");subscribeCustomerOrders()}
 let menuLoadSequence=0;
 async function loadMenu(showLoading=true){
- const seq=++menuLoadSequence,el=$("menu");
- if(showLoading&&el)el.textContent="Loading fresh menu…";
- const timeoutTag={timeout:true};
- try{
-  const result=await Promise.race([
-   db.from("menu_items").select("id,name,price,category,image_path,is_available").eq("restaurant_id",restaurantId).order("name"),
-   new Promise(resolve=>setTimeout(()=>resolve(timeoutTag),10000))
-  ]);
-  if(seq!==menuLoadSequence)return;
-  if(result===timeoutTag){
-   if(el)el.innerHTML='<div class="menu-load-error"><p>Menu request timed out. Check your connection or Supabase status.</p><button type="button" class="secondary" onclick="loadMenu(true)">Retry menu</button></div>';
-   notify("Menu request timed out after 10 seconds.","error");
-   if(!window.__menuRetryTimer)window.__menuRetryTimer=setTimeout(()=>{window.__menuRetryTimer=null;if(!document.hidden)loadMenu(true)},8000);
-   return;
-  }
-  const {data,error}=result;
-  if(error){
-   if(el)el.innerHTML='<div class="menu-load-error"><p>Menu could not load: '+esc(error.message||"Database error")+'</p><button type="button" class="secondary" onclick="loadMenu(true)">Retry menu</button></div>';
-   notify("Menu error: "+(error.message||"Database error"),"error");
-   if(!window.__menuRetryTimer)window.__menuRetryTimer=setTimeout(()=>{window.__menuRetryTimer=null;if(!document.hidden)loadMenu(true)},10000);
-   return;
-  }
-  menuItems=data||[];menuSyncSignature=JSON.stringify(menuItems);renderCategories();renderMenu();
-  if(!menuItems.length)notify("Menu loaded, but no menu items were found for this restaurant ID.","info");
- }catch(error){
-  if(seq!==menuLoadSequence)return;
-  if(el)el.innerHTML='<div class="menu-load-error"><p>Menu connection failed: '+esc(error?.message||"Unknown error")+'</p><button type="button" class="secondary" onclick="loadMenu(true)">Retry menu</button></div>';
-  console.error("Menu load failed",error);
- }
+ const seq=++menuLoadSequence,el=$("menu");if(showLoading&&el)el.textContent="Loading fresh menu…";
+ try{const result=await staffApi("list_menu_items");if(seq!==menuLoadSequence)return;menuItems=result.items||[];menuSyncSignature=JSON.stringify(menuItems);renderCategories();renderMenu()}
+ catch(error){if(seq!==menuLoadSequence)return;if(el)el.innerHTML='<div class="menu-load-error"><p>Menu could not load: '+esc(error?.message||"Connection error")+'</p><button type="button" class="secondary" onclick="loadMenu(true)">Retry menu</button></div>';notify("Menu error: "+(error?.message||"Connection error"),"error")}
 }
+
 async function syncLiveMenu(){if(menuSyncBusy||document.hidden||staffMode)return;menuSyncBusy=true;try{const {data,error}=await db.from("menu_items").select("id,name,price,category,image_path,is_available").eq("restaurant_id",restaurantId).order("name");if(error)return;const next=data||[],signature=JSON.stringify(next);if(signature===menuSyncSignature)return;menuSyncSignature=signature;const byId=new Map(next.map(item=>[item.id,item]));let removed=0;for(const id of Object.keys(cart)){const fresh=byId.get(id);if(!fresh||!fresh.is_available){delete cart[id];removed++}else cart[id].item=fresh}menuItems=next;renderCategories();renderMenu();renderCart();if(removed)notify("Your cart was updated because an item became unavailable or was removed.","info")}finally{menuSyncBusy=false}}
 function startCustomerLiveSync(){if(staffMode)return;if(menuSyncChannel)db.removeChannel(menuSyncChannel);menuSyncChannel=db.channel("customer-live-menu-"+restaurantId+"-"+tableId).on("postgres_changes",{event:"*",schema:"public",table:"menu_items",filter:"restaurant_id=eq."+restaurantId},()=>syncLiveMenu()).on("postgres_changes",{event:"*",schema:"public",table:"restaurants",filter:"id=eq."+restaurantId},()=>syncLiveMenu()).on("postgres_changes",{event:"*",schema:"public",table:"restaurant_tables",filter:"id=eq."+tableId},()=>syncLiveMenu()).subscribe();if(menuSyncTimer)clearInterval(menuSyncTimer);menuSyncTimer=setInterval(()=>{if(!document.hidden)syncLiveMenu()},1000)}
 function renderCategories(){const cats=["All",...new Set(menuItems.map(x=>x.category||"Popular"))];if(!cats.includes(activeCategory))activeCategory="All";$("categories").innerHTML=cats.map(c=>'<button class="'+(c===activeCategory?"active":"")+'" onclick="setCategory(\''+esc(c)+'\')">'+esc(c)+"</button>").join("");$("menuCount").textContent=menuItems.length+" items"}
@@ -1175,13 +1152,8 @@ function paintStaffProfile(user,member){
 
 /* Staff dashboard */
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();await enableStaffNotifications();const {error}=await db.auth.signInWithPassword({email:$("staffEmail").value.trim(),password:$("staffPassword").value});if(error){notify("Login failed: "+error.message,"error");return}await checkSession()});
-async function checkSession(){await registerStaffServiceWorker();const {data, error:sessionError}=await db.auth.getSession({forceFetch:true});if(sessionError){notify("Session could not be restored yet. Please retry in a moment.","error");return}if(!data.session){$("dashboard").classList.add("hidden");$("tablesPage").classList.add("hidden");$("loginPanel").classList.remove("hidden");if(window.closeStaffProfileMenu)window.closeStaffProfileMenu();return}let member=null,error=null;for(let attempt=0;attempt<3;attempt++){const result=await db.from("staff_members").select("role,is_active,display_name,title").eq("user_id",data.session.user.id).eq("restaurant_id",restaurantId).maybeSingle();member=result.data;error=result.error;if(!error)break;await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)))}if(error){notify("Could not verify staff access due to a temporary connection issue. Your session is kept; tap retry or refresh again.","error");return}if(!member||member.is_active===false||!["waiter","kitchen"].includes(member.role)){await db.auth.signOut();$("dashboard").classList.add("hidden");$("tablesPage").classList.add("hidden");$("loginPanel").classList.remove("hidden");notify("This account does not have staff access. Please use the correct login page.","error");return}paintStaffProfile(data.session.user,member);$("loginPanel").classList.add("hidden");await loadMenu();if(tablesPage){$("dashboard").classList.add("hidden");$("tablesPage").classList.remove("hidden");renderTableLinks()}else{$("tablesPage").classList.add("hidden");$("dashboard").classList.remove("hidden");await loadOrders();subscribeOrders()}}
-const TABLE_LINK_IDS=[
-["01","22222222-2222-4222-8222-222222222222"],["02","33333333-3333-4333-8333-333333333333"],
-["03","96c054ec-ad33-4816-9ca6-0969199a1ca3"],["04","972b0889-e660-4b1d-9008-92a57bd0baa2"],
-["05","c0a1c6a5-4029-48be-a1ff-0374714e3d70"],["06","a52c8bdf-5992-4fbc-9428-f2b4264ef9e3"],
-["07","84163bab-ac3e-433f-b58d-abce7d899ab0"],["08","314cb8d9-414d-4eff-84eb-529ad129fbd7"],
-["09","5cb67441-58a7-4b9c-9e35-9a2c44cbe5aa"],["10","cb225fcb-e27b-4a39-9738-e93f93aaf4d5"]];
+async function checkSession(){await registerStaffServiceWorker();const {data, error:sessionError}=await db.auth.getSession({forceFetch:true});if(sessionError){notify("Session could not be restored yet. Please retry in a moment.","error");return}if(!data.session){$("dashboard").classList.add("hidden");$("tablesPage").classList.add("hidden");$("loginPanel").classList.remove("hidden");if(window.closeStaffProfileMenu)window.closeStaffProfileMenu();return}let verification;try{verification=await staffApi("verify")}catch(error){notify("Staff access verification failed: "+(error?.message||"Please retry."),"error");return}const member=verification.staff;if(!member||member.is_active===false||!["waiter","kitchen"].includes(member.role)){await db.auth.signOut();$("dashboard").classList.add("hidden");$("tablesPage").classList.add("hidden");$("loginPanel").classList.remove("hidden");notify("This account does not have staff access. Please use the correct login page.","error");return}paintStaffProfile(data.session.user,member);$("loginPanel").classList.add("hidden");await loadMenu();if(tablesPage){$("dashboard").classList.add("hidden");$("tablesPage").classList.remove("hidden");renderTableLinks()}else{$("tablesPage").classList.add("hidden");$("dashboard").classList.remove("hidden");await loadOrders();subscribeOrders()}}
+
 function tableOrderUrl(id){return location.origin+location.pathname.replace(/staff\.html$/,"index.html")+"?restaurant="+encodeURIComponent(restaurantId)+"&table="+encodeURIComponent(id)}
 function openTablesPage(){location.href=location.pathname+"?staff=1&tables=1"}
 function backToKitchen(){location.href=location.pathname+"?staff=1"}
@@ -1202,14 +1174,11 @@ function itemNeedsPreparation(orderItem){
  return true;
 }
 async function loadOrders(){
- const {data:orders,error}=await db.from("orders").select("id,order_code,table_id,customer_name,customer_phone,status,total,created_at,accepted_at,edit_count,payment_method,payment_status").eq("restaurant_id",restaurantId).order("created_at",{ascending:false}).limit(100);
- if(error){$("orders").textContent="Orders could not load.";notify(error.message,"error");return}
- const active=(orders||[]).filter(o=>!["served","cancelled"].includes(String(o.status||"").toLowerCase()));const newlySeen=staffOrderBaselineReady?active.filter(o=>!staffSeenOrderIds.has(o.id)):[];(orders||[]).forEach(o=>staffSeenOrderIds.add(o.id));staffOrderBaselineReady=true;active.forEach(o=>{staffAcceptTimes[o.id]=o.accepted_at?new Date(o.accepted_at).getTime():0});
+ let result;try{result=await staffApi("list_orders")}catch(error){$("orders").textContent="Orders could not load.";notify(error?.message||"Staff API error","error");return}
+ const orders=result.orders||[],tables=result.tables||[],items=result.items||[];
+ const active=orders.filter(o=>!["served","cancelled"].includes(String(o.status||"").toLowerCase()));const newlySeen=staffOrderBaselineReady?active.filter(o=>!staffSeenOrderIds.has(o.id)):[];(orders||[]).forEach(o=>staffSeenOrderIds.add(o.id));staffOrderBaselineReady=true;active.forEach(o=>{staffAcceptTimes[o.id]=o.accepted_at?new Date(o.accepted_at).getTime():0});
  if(!active.length){const emptySig=JSON.stringify({active:[],tables:[],items:[]});if(window.__staffOrderSignature!==emptySig){window.__staffOrderSignature=emptySig;$("orders").textContent="No active orders. New orders will appear here live."}updateServeLocks();await loadEditRequests();return}
- const {data:tables}=await db.from("restaurant_tables").select("id,table_number").eq("restaurant_id",restaurantId);
- newlySeen.forEach(o=>{const t=(tables||[]).find(x=>x.id===o.table_id);alertStaffForNewOrder(o,t?t.table_number:"?")});
- const {data:items,error:itemError}=active.length?await db.from("order_items").select("order_id,item_name,quantity,unit_price").in("order_id",active.map(o=>o.id)):{data:[],error:null};
- if(itemError){notify(itemError.message,"error");return}
+ newlySeen.forEach(o=>{const t=tables.find(x=>x.id===o.table_id);alertStaffForNewOrder(o,t?t.table_number:"?")});
  const staffOrderSignature=JSON.stringify({active,tables,items});if(window.__staffOrderSignature===staffOrderSignature){updateServeLocks();await loadEditRequests();return}window.__staffOrderSignature=staffOrderSignature;
  active.forEach(o=>{const orderItems=(items||[]).filter(i=>i.order_id===o.id);staffServeDelays[o.id]=orderItems.some(itemNeedsPreparation)});
  const staffSavedScrollY=window.scrollY;const staffSavedListY=$("orders").scrollTop;
@@ -1224,31 +1193,26 @@ async function loadOrders(){
  await loadEditRequests();
 }
 function updateServeLocks(){document.querySelectorAll(".served-btn").forEach(btn=>{const action=btn.getAttribute("onclick")||"";const marker="markServed('";const pos=action.indexOf(marker);if(pos<0)return;const idStart=pos+marker.length;const idEnd=action.indexOf("'",idStart);const orderId=action.slice(idStart,idEnd);const acceptedAt=staffAcceptTimes[orderId]||0;if(!acceptedAt){btn.disabled=true;btn.textContent="Complete order";return}const delay=(staffServeDelays[orderId]===false)?0:300000;const ms=acceptedAt+delay-Date.now();if(ms<=0){btn.disabled=false;btn.textContent="Served 👍🏻";return}btn.disabled=true;btn.textContent="Complete order"})}
-setInterval(()=>{if(staffMode&&$("dashboard")&&!$("dashboard").classList.contains("hidden"))updateServeLocks()},1000);let staffMissingMembershipCount=0;let staffMembershipWatch=setInterval(async()=>{if(!staffMode||document.hidden)return;const {data}=await db.auth.getSession();if(!data.session)return;const {data:member,error:membershipError}=await db.from("staff_members").select("user_id,role,is_active").eq("user_id",data.session.user.id).eq("restaurant_id",restaurantId).maybeSingle();if(membershipError)return;if(!member||member.is_active===false||!["waiter","kitchen"].includes(member.role)){staffMissingMembershipCount++;if(staffMissingMembershipCount<3)return;await db.auth.signOut();location.href=location.pathname+"?staff=1";return}staffMissingMembershipCount=0},30000);
-async function acceptOrder(id,confirmed=false){if(!confirmed){pendingModalAction=()=>acceptOrder(id,true);showModal("Accept this order?","Accept this order and send it to the kitchen.","Accept order");return}const {data:userData,error:userError}=await db.auth.getUser();if(userError||!userData?.user){notify("Could not verify your staff account. Please sign in again.","error");return}const {data:profile,error:profileError}=await db.from("staff_members").select("display_name,title").eq("user_id",userData.user.id).eq("restaurant_id",restaurantId).maybeSingle();if(profileError){notify("Could not load your staff name: "+profileError.message,"error");return}const {error}=await db.rpc("accept_table_order",{p_order_id:id});if(error){notify("Could not accept order: "+error.message,"error");return}const {error:nameError}=await db.from("orders").update({accepted_by_name:profile?.display_name||userData.user.email||"Waiter",accepted_by_title:profile?.title||null}).eq("id",id).eq("restaurant_id",restaurantId);if(nameError)notify("Order accepted, but waiter name could not be saved: "+nameError.message,"error");else notify("Order accepted.");await loadOrders()}
-async function setOrderStatus(id,status,confirmed=false){if(!confirmed){pendingModalAction=()=>setOrderStatus(id,status,true);showModal("Confirm order status","Change this order status to "+status+"?","Save status");return}const {error}=await db.from("orders").update({status}).eq("id",id).eq("restaurant_id",restaurantId);if(error){notify("Could not update status: "+error.message,"error");return}notify("Order status changed to "+status+".");await loadOrders()}
+setInterval(()=>{if(staffMode&&$("dashboard")&&!$("dashboard").classList.contains("hidden"))updateServeLocks()},1000);let staffMissingMembershipCount=0;let staffMembershipWatch=setInterval(async()=>{if(!staffMode||document.hidden)return;try{const result=await staffApi("verify");if(result.staff&&result.staff.is_active&&["waiter","kitchen"].includes(result.staff.role)){staffMissingMembershipCount=0;return}staffMissingMembershipCount++;if(staffMissingMembershipCount>=3){await db.auth.signOut();location.href=location.pathname+"?staff=1"}}catch(error){if(String(error?.message||"").includes("Staff session invalid")){staffMissingMembershipCount++;if(staffMissingMembershipCount>=3){await db.auth.signOut();location.href=location.pathname+"?staff=1"}}}},30000);
+async function acceptOrder(id,confirmed=false){if(!confirmed){pendingModalAction=()=>acceptOrder(id,true);showModal("Accept this order?","Accept this order and send it to the kitchen.","Accept order");return}try{await staffApi("accept_order",{id});notify("Order accepted.");await loadOrders()}catch(error){notify("Could not accept order: "+(error?.message||"Unknown error"),"error")}}
+async function setOrderStatus(id,status,confirmed=false){if(!confirmed){pendingModalAction=()=>setOrderStatus(id,status,true);showModal("Confirm order status","Change this order status to "+status+"?","Save status");return}try{await staffApi("update_order_status",{id,status});notify("Order status changed to "+status+".");await loadOrders()}catch(error){notify("Could not update status: "+(error?.message||"Unknown error"),"error")}}
 
 
 async function loadEditRequests(){
  const el=$("editRequests");if(!el)return;
- const {data:reqs,error}=await db.from("order_edit_requests").select("id,order_id,table_id,restaurant_id,requested_at,status").eq("restaurant_id",restaurantId).eq("status","pending").order("requested_at",{ascending:true});
- if(error){el.innerHTML='<div class="notice error">Edit requests: '+esc(error.message)+'</div>';return}
- if(!reqs||!reqs.length){if(window.__staffEditRequestSignature!=="empty")el.innerHTML="";window.__staffEditRequestSignature="empty";return}
- const ids=[...new Set(reqs.map(r=>r.order_id))];
- const {data:orders}=await db.from("orders").select("id,table_id,customer_name,order_code,total").in("id",ids);
- const {data:tables}=await db.from("restaurant_tables").select("id,table_number").eq("restaurant_id",restaurantId);
- const requestSignature=JSON.stringify({reqs,orders,tables});if(window.__staffEditRequestSignature===requestSignature)return;window.__staffEditRequestSignature=requestSignature;
- el.innerHTML='<div class="panel"><div class="eyebrow">Needs attention</div><h2>Customer edit requests</h2>'+reqs.map(r=>{const o=(orders||[]).find(x=>x.id===r.order_id);const t=(tables||[]).find(x=>x.id===r.table_id);return '<article class="order"><strong>Table '+esc(t?String(t.table_number).replace(/^0+/,"")||"1":"?")+' · Order #'+esc(o?(o.order_code||shortCode(o.id)):"")+'</strong><p class="muted">'+esc(o?.customer_name||"Customer")+' wants to edit this order.</p><div class="order-actions"><button class="accept-btn" onclick="respondEditRequest(\''+r.id+'\',true)">Allow edit</button><button class="secondary" onclick="respondEditRequest(\''+r.id+'\',false)">Deny</button></div></article>'}).join("")+'</div>';
-}
-async function respondEditRequest(id,allow,confirmed=false){
- if(!confirmed){pendingModalAction=()=>respondEditRequest(id,allow,true);showModal(allow?"Allow customer to edit?":"Deny customer edit?","Confirm this decision for the customer’s order edit request.",allow?"Allow edit":"Deny request");return}
- const {error}=await db.rpc("respond_table_order_edit",{p_request_id:id,p_allow:allow});
- if(error){notify("Could not respond: "+error.message,"error");return}
- notify(allow?"Customer edit allowed.":"Customer edit denied.");await loadEditRequests();await loadOrders();
+ let reqs=[];try{const result=await staffApi("list_edit_requests");reqs=result.requests||[]}catch(error){el.innerHTML='<div class="notice error">Edit requests: '+esc(error?.message||"Connection error")+'</div>';return}
+ if(!reqs.length){if(window.__staffEditRequestSignature!=="empty")el.innerHTML="";window.__staffEditRequestSignature="empty";return}
+ const requestSignature=JSON.stringify(reqs);if(window.__staffEditRequestSignature===requestSignature)return;window.__staffEditRequestSignature=requestSignature;
+ el.innerHTML='<div class="panel"><div class="eyebrow">Needs attention</div><h2>Customer edit requests</h2>'+reqs.map(r=>'<article class="order"><strong>Table '+esc(r.table_number?String(r.table_number).replace(/^0+/,"")||"1":"?")+' · Order #'+esc(r.order_code||shortCode(r.order_id))+'</strong><p class="muted">'+esc(r.customer_name||"Customer")+' wants to edit this order.</p><div class="order-actions"><button class="accept-btn" onclick="respondEditRequest(\\''+r.id+'\\',true)">Allow edit</button><button class="secondary" onclick="respondEditRequest(\\''+r.id+'\\',false)">Deny</button></div></article>').join("")+'</div>';
 }
 
-async function updateStatus(id){const status=$("status-"+id).value;const {error}=await db.from("orders").update({status}).eq("id",id).eq("restaurant_id",restaurantId);if(error){notify("Status update failed: "+error.message,"error");return}notify("Order status updated.");await loadOrders()}
-function markServed(id){const acceptedAt=staffAcceptTimes[id]||0;const delay=(staffServeDelays[id]===false)?0:300000;if(!acceptedAt||Date.now()<acceptedAt+delay){notify(!acceptedAt?"Accept this order first.":"Prepared dishes unlock Served 5 minutes after acceptance.","error");return}pendingModalAction=async()=>{const {error}=await db.from("orders").update({status:"served"}).eq("id",id).eq("restaurant_id",restaurantId);if(error){notify("Could not mark order served: "+error.message,"error");return}notify("Order marked served and removed from the active list.");await loadOrders()};showModal("Mark this order as served?","After confirmation, this order will disappear from the active customer and kitchen order lists. The order record will remain in Supabase.","Mark served")}
+async function respondEditRequest(id,allow,confirmed=false){
+ if(!confirmed){pendingModalAction=()=>respondEditRequest(id,allow,true);showModal(allow?"Allow customer to edit?":"Deny customer edit?","Confirm this decision for the customer’s order edit request.",allow?"Allow edit":"Deny request");return}
+ try{await staffApi("respond_edit_request",{id,allow});notify(allow?"Customer edit allowed.":"Customer edit denied.");await loadEditRequests();await loadOrders()}catch(error){notify("Could not respond: "+(error?.message||"Unknown error"),"error")}
+}
+
+async function updateStatus(id){const status=$("status-"+id).value;try{await staffApi("update_order_status",{id,status});notify("Order status updated.");await loadOrders()}catch(error){notify("Status update failed: "+(error?.message||"Unknown error"),"error")}}
+function markServed(id){const acceptedAt=staffAcceptTimes[id]||0;const delay=(staffServeDelays[id]===false)?0:300000;if(!acceptedAt||Date.now()<acceptedAt+delay){notify(!acceptedAt?"Accept this order first.":"Prepared dishes unlock Served 5 minutes after acceptance.","error");return}pendingModalAction=async()=>{try{await staffApi("mark_served",{id});notify("Order marked served and removed from the active list.");await loadOrders()}catch(error){notify("Could not mark order served: "+(error?.message||"Unknown error"),"error")}};showModal("Mark this order as served?","After confirmation, this order will disappear from the active customer and kitchen order lists. The order record will remain in Supabase.","Mark served")}
 function showModal(title,message,buttonText){$("modalTitle").textContent=title;$("modalMessage").textContent=message;$("modalConfirmBtn").textContent=buttonText;$("appModal").classList.remove("hidden")}
 function closeModal(){$("appModal").classList.add("hidden");pendingModalAction=null}
 $("appModal").addEventListener("click",e=>{if(e.target===$("appModal"))closeModal()});
