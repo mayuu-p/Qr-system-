@@ -599,8 +599,8 @@ async function saveStaffEdit(e){
  const member=staff.find(x=>x.user_id===userId);if(!member||member.role==="owner"||userId===currentUser?.id)return;
  if(!display_name||display_name.length>80){toast("Enter a name from 1 to 80 characters.","error");return}
  const btn=$("saveStaffEditBtn");btn.disabled=true;
- const {error}=await db.from("staff_members").update({display_name,title}).eq("user_id",userId).eq("restaurant_id",RESTAURANT_ID);
- btn.disabled=false;if(error){toast("Could not update staff profile: "+error.message,"error");return}
+ let updateError=null;try{await ownerApi("update_profile",{user_id:userId,display_name,title})}catch(error){updateError=error}
+ btn.disabled=false;if(updateError){toast("Could not update staff profile: "+updateError.message,"error");return}
  $("staffEditModal").classList.add("hidden");toast("Staff title and name updated.","success");await loadStaff();
 }
 async function addStaff(e){
@@ -609,8 +609,7 @@ async function addStaff(e){
  if(!await appConfirm("Create/activate "+email+" as "+role+" staff using the password you entered? No invitation email will be sent.","Create staff account"))return;
  btn.disabled=true;let data=null,error=null;try{data=await ownerApi("add",{display_name,email,password,role,title})}catch(err){error=err;}
  if(error||data?.error){let detail=data?.error||error?.message||"Unknown error";try{if(error?.context){const body=await error.context.clone().json();detail=body?.error||body?.message||detail}}catch{}toast("Could not add staff: "+detail,"error");btn.disabled=false;return}
- await loadStaff();const created=staff.find(x=>(x.email||"").toLowerCase()===email.toLowerCase());
- if(created){const {error:titleError}=await db.from("staff_members").update({title,display_name}).eq("user_id",created.user_id).eq("restaurant_id",RESTAURANT_ID);if(titleError)toast("Staff was created, but the title could not be saved: "+titleError.message,"error")}
+ await loadStaff();
  btn.disabled=false;toast(data.message||("Staff account created for "+email+"."),"success");$("staffForm").reset();await loadStaff();
 }
 async function toggleStaff(userId,active){const member=staff.find(x=>x.user_id===userId);if(!member||member.role==="owner"||userId===currentUser?.id)return;if(!await appConfirm((active?"Enable":"Disable")+" staff dashboard access for this account?","Change staff access",!active))return;let data=null,error=null;try{data=await ownerApi("toggle",{user_id:userId,active})}catch(err){error=err;}if(error||data?.error){toast("Could not change staff access: "+(data?.error||error?.message||"Unknown error"),"error");return}toast(active?"Staff access enabled.":"Staff access disabled.","success");await loadStaff()}
