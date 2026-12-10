@@ -6,15 +6,15 @@ const RESTAURANT_ID="11111111-1111-4111-8111-111111111111";
 let sqlClient,jwks;
 const sql=()=>sqlClient||(sqlClient=neon(DATABASE_URL));
 const keys=()=>jwks||(jwks=createRemoteJWKSet(new URL(JWKS_URL)));
-function json(res,status,data,origin){res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","no-store");if(origin==="https://mayuu-p.github.io"){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");}return res.status(status).json(data);}
+function json(res,status,data,origin){res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","no-store");if(ALLOWED_ORIGINS.has(origin)){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");}return res.status(status).json(data);}
 async function getUser(req){
  const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!token)return null;
  try{const {payload}=await jwtVerify(token,keys());const id=String(payload.sub||"");if(!/^[0-9a-f-]{36}$/i.test(id))return null;const rows=await sql().query('SELECT id::text,email FROM neon_auth."user" WHERE id=$1::uuid LIMIT 1',[id]);return rows[0]||null;}catch{return null;}
 }
 export default async function handler(req,res){
  const origin=String(req.headers.origin||"");
- if(origin&&origin!=="https://mayuu-p.github.io")return json(res,403,{error:"Origin not allowed."},origin);
- if(req.method==="OPTIONS"){if(origin==="https://mayuu-p.github.io"){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");}res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");res.setHeader("Access-Control-Allow-Headers","Authorization, Content-Type");res.setHeader("Access-Control-Max-Age","86400");return res.status(204).end();}
+ if(origin&&!ALLOWED_ORIGINS.has(origin))return json(res,403,{error:"Origin not allowed."},origin);
+ if(req.method==="OPTIONS"){if(ALLOWED_ORIGINS.has(origin)){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");}res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");res.setHeader("Access-Control-Allow-Headers","Authorization, Content-Type");res.setHeader("Access-Control-Max-Age","86400");return res.status(204).end();}
  if(req.method!=="POST")return json(res,405,{error:"Method not allowed."},origin);
  if(!DATABASE_URL||!JWKS_URL)return json(res,503,{error:"Neon is not configured."},origin);
  try{
