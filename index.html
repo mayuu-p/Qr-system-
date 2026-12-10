@@ -2348,12 +2348,12 @@ window.requestCustomerCancellation=async(id,button)=>{if(window.__customerCancel
   if(!tableId||!restaurantId)return;
   const {data,error}=await db.rpc('get_customer_cancellation_requests',{p_table_id:tableId});
   const host=document.getElementById('customerCancelItems');if(error){if(host)host.textContent='Notifications unavailable: '+error.message;return}
-  const rows=Array.isArray(data)?data:[];const pending=rows.filter(r=>r.status==='pending');
+  const rows=(Array.isArray(data)?data:[]).filter(r=>r.status==='pending');const pending=rows;
   const count=document.getElementById('cancelBellCount');count.textContent=String(pending.length);count.style.display=pending.length?'block':'none';
   host.innerHTML=rows.length?rows.slice(0,12).map(r=>{
    const title='Order #'+escHtml(r.order_code||String(r.order_id).slice(0,7));
    if(r.status==='pending'&&r.requested_by_role==='staff'&&r.customer_decision===null)return '<div class="cancel-item" data-customer-request="'+r.id+'"><b>'+title+'</b><p>Staff requested cancellation. Your decision will take effect after 2 minutes. The owner can approve or deny immediately.</p><button data-customer-decision="allow">Allow</button><button class="deny" data-customer-decision="deny">Deny</button></div>';
-   const msg=r.status==='pending'?'Waiting for both approvals · '+Math.max(0,Math.ceil((new Date(r.decision_deadline).getTime()-Date.now())/1000))+'s':r.status==='approved'?'Cancellation approved.':r.status==='rejected'?'Cancellation denied.':'Request expired.';
+   const msg='Waiting for owner decision · '+Math.max(0,Math.ceil((new Date(r.decision_deadline).getTime()-Date.now())/1000))+'s';
    return '<div class="cancel-item"><b>'+title+'</b><p>'+escHtml(msg)+'</p></div>';
   }).join(''):'<p class="muted">No cancellation notifications yet.</p>';
   host.querySelectorAll('[data-customer-request]').forEach(card=>card.querySelectorAll('[data-customer-decision]').forEach(btn=>btn.addEventListener('click',()=>respondCustomerCancellation(card.dataset.customerRequest,btn.dataset.customerDecision==='allow'))));
