@@ -1487,6 +1487,10 @@ p,.muted,.sub,.desc,.tag,footer,.section-head .eyebrow,.hero p,.card p,.card .de
 .card .photo img{display:block;content-visibility:auto}
 input::placeholder,textarea::placeholder{color:#5b6d83!important;opacity:1!important}
 
+
+/* Fit checkout summary to 90% on desktop without changing the items panel. */
+@media(min-width:761px){.checkout-page .checkout-summary{width:90%;justify-self:end}}
+@media(max-width:760px){.checkout-page .checkout-summary{width:100%;justify-self:stretch}}
 </style>
 
 <style id="staff-laptop-tablet-layout-fix">
