@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<script>(function(){var u=new URL(location.href);if(u.searchParams.get("v")!=="20261210-cancel-approval-v1"){u.searchParams.set("v","20261210-cancel-approval-v1");location.replace(u.href)}})();</script>
+<script>(function(){var u=new URL(location.href);if(u.searchParams.get("v")!=="20261210-smooth-cancel-v2"){u.searchParams.set("v","20261210-cancel-approval-v1");location.replace(u.href)}})();</script>
 <meta name="theme-color" content="#17251f">
 <title>Thyme & Whisk | Order at Your Table</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2024,24 +2024,16 @@ body.checkout-page .checkout-action-row #submitBtn{
 
 <style id="swipe-right-actions">.swipe-right-out{animation:swipeRightOut .48s cubic-bezier(.22,.75,.28,1) both!important;pointer-events:none!important;will-change:transform,opacity}@keyframes swipeRightOut{0%{transform:translateX(0);opacity:1}18%{transform:translateX(12px);opacity:1}100%{transform:translateX(115%);opacity:0}}@media(prefers-reduced-motion:reduce){.swipe-right-out{animation:none!important;opacity:.55}}</style>
 <style id="customer-smooth-scroll-fix">
-/* Restore native page scrolling and touch momentum on customer pages. */
+/* Native document scrolling on every customer route; avoid trapped nested scroll areas. */
 html,body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;scroll-behavior:auto!important}
 body{min-height:100dvh!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important}
-body:not(.checkout-page) main,
-body:not(.checkout-page) #customerView,
-body:not(.checkout-page) #customerOrdersPanel,
-body:not(.checkout-page) #customerOrdersList{height:auto!important;min-height:0;max-height:none;overflow:visible!important;touch-action:pan-y!important}
+body main,body #customerView,body #customerOrdersPanel,body #customerOrdersList{height:auto!important;min-height:0;max-height:none;overflow:visible!important;touch-action:pan-y!important}
 #categories{touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch!important}
-.order-items-grid{touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important}
-.cancel-drawer{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-@media(max-width:760px){
- body:not(.checkout-page) main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
- body:not(.checkout-page) #customerOrdersPanel{overflow:visible!important}
- body.checkout-page,html:has(body.checkout-page){height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important}
- body.checkout-page{height:auto!important;min-height:100dvh!important;overflow:visible!important;touch-action:pan-y!important}
- .checkout-page main{height:auto!important;min-height:0!important;overflow:visible!important}
- .checkout-page #cartPanel,.checkout-page .checkout-layout,.checkout-page .checkout-items-wrap,.checkout-page #cartRows,.checkout-page .checkout-summary{max-height:none!important;overflow:visible!important}
-}
+.order-items-grid,.cancel-drawer{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.checkout-page{height:auto!important;min-height:100dvh!important;overflow:visible!important}
+.checkout-page main,.checkout-page #customerView,.checkout-page #cartPanel,.checkout-page .checkout-panel,.checkout-page .checkout-layout,.checkout-page .checkout-items-wrap,.checkout-page #cartRows,.checkout-page .checkout-summary{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+.checkout-page .checkout-summary{position:static!important;align-self:stretch!important}
+@media(max-width:760px){body main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}.checkout-page main{padding:8px!important}}
 </style></head>
 <body>
 <header><div class="top"><div><div class="brand" id="restaurantBrandName">THYME &amp; WHISK.</div><div class="tag">Good food. Good mood.</div></div><div class="customer-header-actions"><div class="table-pill" id="tableLabel">Finding your table...</div><button id="customerOrdersBtn" class="secondary hidden" onclick="openCustomerOrders()" style="background:#ffffff17;color:white;border-color:#ffffff30;border-radius:24px;padding:9px 12px;font-size:12px">Orders <span id="customerOrdersCount"></span></button><button id="customerRefreshBtn" class="secondary" onclick="window.location.reload()" style="background:#ffffff17;color:white;border-color:#ffffff30;border-radius:24px;padding:9px 12px;font-size:12px">↻ Refresh</button></div></div></header>
@@ -2069,7 +2061,7 @@ function notify(message,type="info"){
  const legacy=$("notice");if(legacy)legacy.classList.add("hidden");
  let stack=$("toastStack");if(!stack){stack=document.createElement("div");stack.id="toastStack";stack.setAttribute("aria-live","polite");stack.setAttribute("aria-atomic","false");document.body.appendChild(stack)}
  const el=document.createElement("div");el.className="app-toast "+(type==="error"?"error":type==="success"?"success":"");el.textContent=String(message);stack.appendChild(el);
- window.setTimeout(()=>{el.classList.add("out");window.setTimeout(()=>el.remove(),170)},1000);
+ window.setTimeout(()=>{el.classList.add("out");window.setTimeout(()=>el.remove(),220)},3200);
 }
 function shortCode(id){return String(id||"").replace(/-/g,"").slice(0,6).toUpperCase()}
 function restoreCustomerHeaderActions(){const actions=document.querySelector(".customer-header-actions"),top=document.querySelector("header .top");if(actions&&top&&actions.parentElement!==top)top.appendChild(actions);document.body.classList.remove("checkout-page")}
