@@ -1113,7 +1113,7 @@ function backToMenu(){location.href=location.pathname+"?restaurant="+encodeURICo
 function subscribeCustomerOrders(){
  if(customerOrderChannel)db.removeChannel(customerOrderChannel);if(editPollTimer)clearInterval(editPollTimer);editPollTimer=setInterval(()=>{if(ordersPage)loadCustomerOrders()},30000);
  let customerRefreshQueued=false;const refreshCustomerOrders=()=>{if(customerRefreshQueued)return;customerRefreshQueued=true;setTimeout(()=>{customerRefreshQueued=false;if(ordersPage||!$("customerOrdersPanel").classList.contains("hidden"))loadCustomerOrders()},350)};
- syncPollTimer=setInterval(()=>{if(document.hidden||staffMode||!tableId||syncPollBusy)return;const panel=$("customerOrdersPanel");if((ordersPage||(panel&&!panel.classList.contains("hidden")))&&!Object.values(customerEditing).some(Boolean)){syncPollBusy=true;loadCustomerOrders().finally(()=>{syncPollBusy=false})}},1000);
+ syncPollTimer=setInterval(()=>{if(document.hidden||staffMode||!tableId||syncPollBusy)return;const panel=$("customerOrdersPanel");if((ordersPage||(panel&&!panel.classList.contains("hidden")))&&!Object.values(customerEditing).some(Boolean)){syncPollBusy=true;loadCustomerOrders().finally(()=>{syncPollBusy=false})}},5000);
  customerOrderChannel=db.channel("customer-orders-"+tableId)
  .on("postgres_changes",{event:"*",schema:"public",table:"orders",filter:"table_id=eq."+tableId},refreshCustomerOrders)
  .on("postgres_changes",{event:"*",schema:"public",table:"order_items"},refreshCustomerOrders)
