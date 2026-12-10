@@ -1,9 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 
 const RESTAURANT_ID = "11111111-1111-4111-8111-111111111111";
-const ALLOWED_ORIGINS = new Set([
-  "https://mayuu-p.github.io"
-]);
+const ALLOWED_ORIGINS = new Set(["https://mayuu-p.github.io","https://qr-system-neon-api-git-beast-be9842-mayurpisal627-devs-projects.vercel.app"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function reply(res, status, body, origin) {
