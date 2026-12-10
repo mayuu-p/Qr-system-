@@ -1935,6 +1935,43 @@ body.checkout-page .checkout-action-row .checkout-submit{
     padding:9px 6px!important;font-size:11px!important;
   }
 }
+
+/* Override legacy checkout zoom/viewport lock: content must scroll naturally. */
+body.checkout-page .checkout-summary{
+  zoom:1!important;
+  transform:none!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+body.checkout-page #checkoutPayment,
+body.checkout-page #checkoutPaymentDetail,
+body.checkout-page .payment-detail{
+  height:auto!important;max-height:none!important;overflow:visible!important;
+}
+body.checkout-page .checkout-action-row{
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:stretch!important;gap:10px!important;
+}
+body.checkout-page .checkout-action-row #checkoutUpiAction:not(.hidden),
+body.checkout-page .checkout-action-row #submitBtn{
+  display:flex!important;flex:1 1 50%!important;width:50%!important;
+  min-width:0!important;min-height:50px!important;margin:0!important;
+  justify-content:center!important;align-items:center!important;
+  white-space:normal!important;text-align:center!important;
+}
+@media(max-width:760px){
+  body.checkout-page .checkout-summary{zoom:1!important;width:100%!important}
+  body.checkout-page .checkout-action-row{flex-direction:row!important;flex-wrap:nowrap!important}
+  body.checkout-page .checkout-action-row #checkoutUpiAction:not(.hidden),
+  body.checkout-page .checkout-action-row #submitBtn{
+    flex:1 1 50%!important;width:50%!important;min-height:48px!important;
+    font-size:11px!important;padding:9px 5px!important;
+  }
+  body.checkout-page #checkoutPaymentDetail img{
+    width:min(220px,76%)!important;max-width:100%!important;
+    max-height:none!important;height:auto!important;
+  }
+}
 </style>
 
 </head>
