@@ -862,7 +862,7 @@ const $=id=>document.getElementById(id),money=n=>"₹"+Number(n||0).toFixed(2);
 const params=new URLSearchParams(location.search);
 const restaurantId=params.get("restaurant")||DEFAULT_RESTAURANT;
 const tableId=params.get("table")||DEFAULT_TABLE;
-const staffMode=params.get("staff")==="1"||params.get("mode")==="staff";
+const staffMode=true; // staff.html is always the authenticated staff application.
 const tablesPage=params.get("tables")==="1";
 const checkoutPage=params.get("checkout")==="1";
 const ordersPage=params.get("orders")==="1";
