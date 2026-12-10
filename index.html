@@ -1491,6 +1491,64 @@ input::placeholder,textarea::placeholder{color:#5b6d83!important;opacity:1!impor
 /* Fit checkout summary to 90% on desktop without changing the items panel. */
 @media(min-width:761px){.checkout-page .checkout-summary{width:90%;justify-self:end}}
 @media(max-width:760px){.checkout-page .checkout-summary{width:100%;justify-self:stretch}}
+
+/* Checkout payment controls: keep UPI and Place Order side by side. */
+.checkout-page .checkout-summary .checkout-action-row{
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:stretch!important;
+ gap:8px!important;
+ width:100%!important;
+}
+.checkout-page .checkout-summary .checkout-action-row .checkout-upi-action:not(.hidden){
+ display:flex!important;
+ flex:0 1 42%!important;
+ width:auto!important;
+ min-width:0!important;
+ min-height:48px!important;
+ align-items:center!important;
+ justify-content:center!important;
+ padding:10px 9px!important;
+ white-space:normal!important;
+ text-align:center!important;
+ line-height:1.2!important;
+}
+.checkout-page .checkout-summary .checkout-action-row .checkout-submit{
+ flex:1 1 58%!important;
+ width:auto!important;
+ min-width:0!important;
+ min-height:48px!important;
+ justify-content:center!important;
+ text-align:center!important;
+ padding:10px 9px!important;
+ white-space:normal!important;
+ line-height:1.2!important;
+}
+.checkout-page .checkout-summary #checkoutPaymentDetail img{
+ width:min(156px,100%)!important;
+ max-height:156px!important;
+}
+@media(max-width:760px){
+ .checkout-page .checkout-summary .checkout-action-row{
+  flex-direction:row!important;
+  gap:7px!important;
+ }
+ .checkout-page .checkout-summary .checkout-action-row .checkout-upi-action:not(.hidden){
+  flex-basis:42%!important;
+  min-height:44px!important;
+  font-size:12px!important;
+ }
+ .checkout-page .checkout-summary .checkout-action-row .checkout-submit{
+  flex-basis:58%!important;
+  min-height:44px!important;
+  font-size:13px!important;
+ }
+ .checkout-page .checkout-summary #checkoutPaymentDetail img{
+  width:min(124px,100%)!important;
+  max-height:124px!important;
+ }
+}
+
 </style>
 
 <style id="staff-laptop-tablet-layout-fix">
