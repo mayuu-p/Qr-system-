@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<script>(function(){var u=new URL(location.href);if(u.searchParams.get("v")!=="20261026m"){u.searchParams.set("v","20261026m");location.replace(u.href)}})();</script>
+<script>(function(){var u=new URL(location.href);if(u.searchParams.get("v")!=="20261210-cart-smooth-v1"){u.searchParams.set("v","20261210-cart-smooth-v1");location.replace(u.href)}})();</script>
 <meta name="theme-color" content="#17251f">
 <title>Thyme & Whisk | Order at Your Table</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1549,7 +1549,7 @@ input::placeholder,textarea::placeholder{color:#5b6d83!important;opacity:1!impor
  }
 }
 
-</style>
+html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}body{-webkit-overflow-scrolling:touch}#bottomCart{will-change:transform,opacity;transition:opacity .18s ease,transform .18s cubic-bezier(.2,.8,.2,1)}#bottomCart.cart-pop{animation:cartPopIn .22s cubic-bezier(.2,.8,.2,1)}@keyframes cartPopIn{from{opacity:.65;transform:translate(-50%,14px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#bottomCart.cart-pop{animation:none}}</style>
 
 <style id="staff-laptop-tablet-layout-fix">
 /* Staff dashboard: readable order cards on tablets and laptops */
@@ -2138,7 +2138,7 @@ function imageFor(item){
 function imageFallback(img){img.onerror=null;img.style.display="none";const label=img.parentElement?.querySelector(".photo-label");if(label)label.textContent="Photo coming soon"}
 function renderMenu(){const list=menuItems.filter(x=>activeCategory==="All"||(x.category||"Popular")===activeCategory);if(!list.length){$("menu").innerHTML="<p>No items in this category yet.</p>";return}$("menu").innerHTML=list.map((item,index)=>{const src=imageFor(item);const loading=index<4?"eager":"lazy";return '<article class="card" style="animation-delay:'+Math.min(index*12,72)+'ms"><div class="photo">'+(src?'<img loading="'+loading+'" decoding="async" fetchpriority="'+(index<2?"high":"auto")+'" src="'+esc(src)+'" alt="'+esc(item.name)+'" onerror="imageFallback(this)">':'<div style="height:100%;display:grid;place-items:center;color:#777d75;font-size:12px">Photo coming soon</div>')+'<span class="photo-label">'+esc(item.category||"Popular")+'</span></div><div class="card-body"><h3>'+esc(item.name)+'</h3><div class="desc">Freshly prepared · Made to order</div><div class="card-foot"><span class="price">'+money(item.price)+'</span>'+(item.is_available?'<button class="add" aria-label="Add '+esc(item.name)+'" onclick="addItem(\''+esc(item.id)+'\')">+</button>':'<span class="unavailable-pill">Unavailable</span>')+'</div></div></article>'}).join("")}
 function addItemByIndex(index){const item=menuItems[index];if(item)addItem(item.id)}
-function addItem(id){if(!tableIsValid)return notify("This table QR is unavailable or disabled. Ordering is blocked.","error");const item=menuItems.find(x=>x.id===id);if(!item)return;if(item.is_available===false){notify(item.name+" is currently unavailable.","error");return}if(!cart[id])cart[id]={item,quantity:0};if(cart[id].quantity<50)cart[id].quantity++;renderCart()}
+function addItem(id){const item=menuItems.find(x=>x.id===id);if(!item)return;if(item.is_available===false){notify(item.name+" is currently unavailable.","error");return}if(!cart[id])cart[id]={item,quantity:0};if(cart[id].quantity<50)cart[id].quantity++;renderCart();const bar=$("bottomCart");if(bar&&!checkoutPage){bar.classList.remove("hidden");bar.classList.add("cart-pop");requestAnimationFrame(()=>bar.classList.remove("cart-pop"))}}
 function changeQty(id,delta){if(!cart[id])return;cart[id].quantity+=delta;if(cart[id].quantity<=0)delete cart[id];renderCart()}
 function cartTotal(){return Object.values(cart).reduce((s,x)=>s+Number(x.item.price)*x.quantity,0)}
 function cartCount(){return Object.values(cart).reduce((s,x)=>s+x.quantity,0)}
