@@ -95,6 +95,25 @@ export default async function handler(req, res) {
 
     if (!/^[0-9a-f-]{36}$/i.test(id)) return json(res, 400, { error: "Invalid record ID." }, origin);
 
+    if (action === "update_order_status") {
+      const status = String(body.status || "");
+      if (!["new","accepted","preparing","ready","served","cancelled"].includes(status)) return json(res, 400, { error: "Invalid order status." }, origin);
+      const rows = await sql().query(
+        "UPDATE public.orders SET status=$1,accepted_at=CASE WHEN $1='accepted' THEN COALESCE(accepted_at,now()) ELSE accepted_at END WHERE id=$2::uuid AND restaurant_id=$3::uuid RETURNING id::text,status,accepted_at",
+        [status, id, RESTAURANT_ID]
+      );
+      if (!rows.length) return json(res, 404, { error: "Order not found." }, origin);
+      return json(res, 200, { ok: true, order: rows[0] }, origin);
+    }
+    if (action === "mark_payment_received") {
+      const rows = await sql().query(
+        "UPDATE public.orders SET payment_status='paid' WHERE id=$1::uuid AND restaurant_id=$2::uuid RETURNING id::text,payment_status",
+        [id, RESTAURANT_ID]
+      );
+      if (!rows.length) return json(res, 404, { error: "Order not found." }, origin);
+      return json(res, 200, { ok: true, order: rows[0] }, origin);
+    }
+
     if (action === "set_menu_availability") {
       if (typeof body.available !== "boolean") return json(res, 400, { error: "Availability must be true or false." }, origin);
       const rows = await sql().query(
