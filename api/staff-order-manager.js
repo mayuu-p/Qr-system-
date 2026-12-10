@@ -19,7 +19,7 @@ function json(res, status, data, origin) {
 }
 
 async function getStaff(req) {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, keys());
